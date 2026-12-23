@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useProjects, useProjectCategories } from '../../../lib/cms';
 import SearchModal from '../../../components/feature/SearchModal';
+import Icon from '../../../components/Icon';
 
 const productMenuData = {
   materialLook: [
@@ -27,31 +28,146 @@ const productMenuData = {
 };
 
 
-type DropdownType = 'products' | 'inspired' | 'about' | 'contact' | null;
+const ABOUT_LINKS = [
+  { href: '/about', label: 'About Us', desc: 'Our story, founder and principles', icon: 'users' },
+  { href: '/fiberglass', label: 'About Fiberglass', desc: 'Why fiberglass, and what we make', icon: 'layers' },
+] as const;
+
+type MenuKey = 'inspired' | 'about';
+type DropdownType = MenuKey | null;
+
+// Menu timing. Opening waits a beat so a cursor passing over the bar doesn't
+// flash the panel; once it is open, moving between menus is instant. Closing
+// waits a little longer so the cursor can cross gaps without a flicker.
+const OPEN_DELAY = 90;
+const CLOSE_DELAY = 220;
+const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+// Height of the header area the pill bar sits in (pt-4 + h-16). The dropdown
+// sheet starts behind it and its content begins just below.
+const BAR_H = 80;
+
+/** Fade-and-drop for the items inside the panel, one after another. */
+function reveal(on: boolean, i: number): React.CSSProperties {
+  const delay = 80 + i * 35;
+  return {
+    opacity: on ? 1 : 0,
+    transform: on ? 'translateY(0)' : 'translateY(-6px)',
+    transition: on
+      ? `opacity 380ms ease-out ${delay}ms, transform 560ms ${EASE} ${delay}ms`
+      : 'opacity 140ms ease-in, transform 140ms ease-in',
+  };
+}
+
+const mouseOnly = (fn: () => void) => (e: React.PointerEvent) => {
+  if (e.pointerType === 'mouse') fn();
+};
 
 export default function Header({ forceDark = false }: { forceDark?: boolean }) {
   const inspiredCategories = useProjectCategories();
-  const [hidden, setHidden] = useState(false);
   const [pastHero, setPastHero] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<DropdownType>(null);
+  // The menu the panel shows. It stays set while the panel fades out, so the
+  // content doesn't vanish mid-close.
+  const [shownMenu, setShownMenu] = useState<MenuKey>('inspired');
+  const [paneHeights, setPaneHeights] = useState<Record<MenuKey, number>>({ inspired: 0, about: 0 });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [mobileSubmenu, setMobileSubmenu] = useState<'products' | 'inspired' | null>(null);
+  const [mobileSubmenu, setMobileSubmenu] = useState<'products' | 'inspired' | 'about' | null>(null);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const lastScrollY = useRef(0);
-  const closeTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeRef = useRef<DropdownType>(null);
+  const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inspiredPane = useRef<HTMLDivElement>(null);
+  const aboutPane = useRef<HTMLDivElement>(null);
+  const homeLink = useRef<HTMLAnchorElement>(null);
+  // Width of the About menu's first column, measured so "Work with us" starts
+  // right under the Home link (the nav moves with the screen width).
+  const [aboutColW, setAboutColW] = useState<number | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
+
+  const clearTimers = useCallback(() => {
+    if (openTimer.current) clearTimeout(openTimer.current);
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    openTimer.current = null;
+    closeTimer.current = null;
+  }, []);
+
+  const setMenu = useCallback((key: DropdownType) => {
+    activeRef.current = key;
+    setActiveDropdown(key);
+    if (key) setShownMenu(key);
+  }, []);
+
+  const openMenu = useCallback((key: MenuKey) => {
+    clearTimers();
+    if (activeRef.current) {
+      if (activeRef.current !== key) setMenu(key);
+      return;
+    }
+    openTimer.current = setTimeout(() => setMenu(key), OPEN_DELAY);
+  }, [clearTimers, setMenu]);
+
+  const scheduleClose = useCallback(() => {
+    if (openTimer.current) clearTimeout(openTimer.current);
+    openTimer.current = null;
+    if (!activeRef.current || closeTimer.current) return;
+    closeTimer.current = setTimeout(() => {
+      closeTimer.current = null;
+      setMenu(null);
+    }, CLOSE_DELAY);
+  }, [setMenu]);
+
+  const cancelClose = useCallback(() => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+  }, []);
+
+  const closeNow = useCallback(() => {
+    clearTimers();
+    setMenu(null);
+  }, [clearTimers, setMenu]);
+
+  useEffect(() => clearTimers, [clearTimers]);
+
+  // Close on any page change (back/forward included).
+  useEffect(() => {
+    closeNow();
+  }, [location.pathname, location.search, closeNow]);
+
+  useEffect(() => {
+    const measure = () => {
+      const home = homeLink.current?.getBoundingClientRect();
+      const start = aboutPane.current?.querySelector('[data-about-start]')?.getBoundingClientRect();
+      if (home?.width && start) setAboutColW(Math.max(0, Math.round(home.left - start.left)));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [activeDropdown]);
+
+  // Each menu's natural height, so the panel can glide to it as content loads or menus switch.
+  useEffect(() => {
+    const measure = () =>
+      setPaneHeights({
+        inspired: inspiredPane.current?.offsetHeight ?? 0,
+        about: aboutPane.current?.offsetHeight ?? 0,
+      });
+    const ro = new ResizeObserver(measure);
+    if (inspiredPane.current) ro.observe(inspiredPane.current);
+    if (aboutPane.current) ro.observe(aboutPane.current);
+    measure();
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
       const currentY = window.scrollY;
       const heroHeight = window.innerHeight;
 
-      if (currentY > lastScrollY.current && currentY > 100) {
-        setHidden(true);
-        setActiveDropdown(null);
-      } else {
-        setHidden(false);
+      // The bar always stays on screen; scrolling down only closes an open dropdown.
+      if (currentY > lastScrollY.current && currentY > 100 && activeRef.current) {
+        closeNow();
       }
 
       setPastHero(currentY > heroHeight * 0.6);
@@ -60,19 +176,19 @@ export default function Header({ forceDark = false }: { forceDark?: boolean }) {
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [closeNow]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setActiveDropdown(null);
+        closeNow();
         setMobileMenuOpen(false);
         setMobileSubmenu(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [closeNow]);
 
   useEffect(() => {
     if (mobileMenuOpen) {
@@ -83,30 +199,9 @@ export default function Header({ forceDark = false }: { forceDark?: boolean }) {
     return () => { document.body.style.overflow = ''; };
   }, [mobileMenuOpen]);
 
-  const handleMouseEnter = useCallback((dropdown: DropdownType) => {
-    if (closeTimeout.current) {
-      clearTimeout(closeTimeout.current);
-      closeTimeout.current = null;
-    }
-    setActiveDropdown(dropdown);
-  }, []);
-
-  const handleMouseLeave = useCallback(() => {
-    closeTimeout.current = setTimeout(() => {
-      setActiveDropdown(null);
-    }, 200);
-  }, []);
-
-  const handleDropdownEnter = useCallback(() => {
-    if (closeTimeout.current) {
-      clearTimeout(closeTimeout.current);
-      closeTimeout.current = null;
-    }
-  }, []);
-
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string, hash?: string) => {
     e.preventDefault();
-    setActiveDropdown(null);
+    closeNow();
     setMobileMenuOpen(false);
     setMobileSubmenu(null);
     
@@ -137,7 +232,17 @@ export default function Header({ forceDark = false }: { forceDark?: boolean }) {
 
   const showSolidBg = forceDark || pastHero || isOpen;
 
-  const navBarStyle = showSolidBg
+  // While a menu is open the pill keeps its shape but lets go of its shadow and
+  // takes the sheet's white, so bar and menu read as one surface (like apple.com).
+  const navBarStyle = isOpen
+    ? {
+        background: 'rgba(255, 255, 255, 0.55)',
+        backdropFilter: 'blur(24px)',
+        WebkitBackdropFilter: 'blur(24px)',
+        border: '1px solid rgba(118, 108, 98, 0.08)',
+        boxShadow: '0 8px 32px rgba(0, 0, 0, 0)',
+      }
+    : showSolidBg
     ? {
         background: 'rgba(255, 255, 255, 0.75)',
         backdropFilter: 'blur(24px)',
@@ -161,7 +266,7 @@ export default function Header({ forceDark = false }: { forceDark?: boolean }) {
   const contactHoverBg = showSolidBg ? '#3F443F' : 'rgba(255, 255, 255, 0.35)';
 
   const logoSrc = showSolidBg 
-    ? '/images/305588e21288d5abdb78f9019557dda5.webp'
+    ? '/images/hulma-logo-brown.webp'
     : '/images/f80f0ad8019cef13d6a90e36f07c49f1.webp';
 
   const activeTextClass = (dropdown: DropdownType) =>
@@ -170,11 +275,21 @@ export default function Header({ forceDark = false }: { forceDark?: boolean }) {
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-in-out ${
-          hidden && !mobileMenuOpen ? '-translate-y-full' : 'translate-y-0'
-        }`}
+        className="fixed top-0 left-0 right-0 z-50"
+        onPointerLeave={mouseOnly(scheduleClose)}
+        onPointerOver={(e) => {
+          // Hovering any other link or button in the bar closes the open menu;
+          // empty space, the menu triggers and the panel itself keep it open.
+          if (e.pointerType !== 'mouse') return;
+          const t = e.target as Element;
+          if (t.closest('[data-menu-trigger], [data-menu-panel]')) return;
+          if (t.closest('a, button')) scheduleClose();
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) scheduleClose();
+        }}
       >
-        <div className="mx-auto px-4 pt-4 max-w-7xl">
+        <div className="relative z-10 mx-auto px-4 pt-4 max-w-7xl">
           <div
             className="flex items-center justify-between h-16 px-6 rounded-full transition-all duration-500"
             style={mobileMenuOpen ? {
@@ -194,7 +309,7 @@ export default function Header({ forceDark = false }: { forceDark?: boolean }) {
               >
                 <h1>
                   <img
-                    src={mobileMenuOpen ? '/images/305588e21288d5abdb78f9019557dda5.webp' : logoSrc}
+                    src={mobileMenuOpen ? '/images/hulma-logo-brown.webp' : logoSrc}
                     alt="HULMA"
                     className="h-12 w-auto transition-all duration-500"
                   />
@@ -205,61 +320,77 @@ export default function Header({ forceDark = false }: { forceDark?: boolean }) {
             {/* Desktop Navigation */}
             <nav className="hidden md:flex items-center space-x-10">
               <a
+                ref={homeLink}
                 href="/"
                 onClick={(e) => handleNavClick(e, '/')}
-                className={`text-xs font-medium ${textColor} ${textHover} transition-colors whitespace-nowrap cursor-pointer`}
+                className={`text-xs font-normal ${textColor} ${textHover} transition-colors whitespace-nowrap cursor-pointer`}
               >
                 Home
               </a>
 
-              {/* Products */}
-              <div
-                className="relative"
-                onMouseEnter={() => handleMouseEnter('products')}
-                onMouseLeave={handleMouseLeave}
+              {/* Products (its dropdown is off for now; ProductsDropdown below is kept) */}
+              <a
+                href="/coming-soon"
+                onClick={(e) => handleNavClick(e, '/coming-soon')}
+                className={`text-xs font-normal ${textColor} ${textHover} transition-colors whitespace-nowrap cursor-pointer`}
               >
-                <a
-                  href="/#products"
-                  onClick={(e) => handleNavClick(e, '/', '#products')}
-                  className={`text-xs font-medium ${textColor} ${textHover} ${activeTextClass('products')} transition-colors whitespace-nowrap cursor-pointer flex items-center gap-0.5`}
-                >
-                  Products
-                  <span className={`w-3.5 h-3.5 flex items-center justify-center transition-transform duration-300 ${activeDropdown === 'products' ? 'rotate-180' : ''}`}>
-                    <i className="ri-arrow-down-s-line text-[10px]"></i>
-                  </span>
-                </a>
-              </div>
+                Products
+              </a>
 
               {/* Get Inspired */}
               <div
                 className="relative"
-                onMouseEnter={() => handleMouseEnter('inspired')}
-                onMouseLeave={handleMouseLeave}
+                data-menu-trigger
+                onPointerEnter={mouseOnly(() => openMenu('inspired'))}
               >
                 <a
                   href="/projects"
                   onClick={(e) => handleNavClick(e, '/projects')}
-                  className={`text-xs font-medium ${textColor} ${textHover} ${activeTextClass('inspired')} transition-colors whitespace-nowrap cursor-pointer flex items-center gap-0.5`}
+                  onFocus={() => openMenu('inspired')}
+                  aria-haspopup="true"
+                  aria-expanded={activeDropdown === 'inspired'}
+                  className={`text-xs font-normal ${textColor} ${textHover} ${activeTextClass('inspired')} transition-colors whitespace-nowrap cursor-pointer flex items-center gap-0.5`}
                 >
                   Get Inspired
                   <span className={`w-3.5 h-3.5 flex items-center justify-center transition-transform duration-300 ${activeDropdown === 'inspired' ? 'rotate-180' : ''}`}>
-                    <i className="ri-arrow-down-s-line text-[10px]"></i>
+                    <Icon name="chevron-down" className="text-[10px]" />
+                  </span>
+                </a>
+              </div>
+
+              {/* About: opens the shared panel with About Us and About Fiberglass */}
+              <div
+                className="relative"
+                data-menu-trigger
+                onPointerEnter={mouseOnly(() => openMenu('about'))}
+              >
+                <a
+                  href="/about"
+                  onClick={(e) => handleNavClick(e, '/about')}
+                  onFocus={() => openMenu('about')}
+                  aria-haspopup="true"
+                  aria-expanded={activeDropdown === 'about'}
+                  className={`text-xs font-normal ${textColor} ${textHover} ${activeTextClass('about')} transition-colors whitespace-nowrap cursor-pointer flex items-center gap-0.5`}
+                >
+                  About
+                  <span className={`w-3.5 h-3.5 flex items-center justify-center transition-transform duration-300 ${activeDropdown === 'about' ? 'rotate-180' : ''}`}>
+                    <Icon name="chevron-down" className="text-[10px]" />
                   </span>
                 </a>
               </div>
 
               <a
-                href="/about"
-                onClick={(e) => handleNavClick(e, '/about')}
-                className={`text-xs font-medium ${textColor} ${textHover} transition-colors whitespace-nowrap cursor-pointer flex items-center gap-0.5`}
+                href="/faqs"
+                onClick={(e) => handleNavClick(e, '/faqs')}
+                className={`text-xs font-normal ${textColor} ${textHover} transition-colors whitespace-nowrap cursor-pointer flex items-center gap-0.5`}
               >
-                About Us
+                FAQs
               </a>
 
               <a
                 href="/blog"
                 onClick={(e) => handleNavClick(e, '/blog')}
-                className={`text-xs font-medium ${textColor} ${textHover} transition-colors whitespace-nowrap cursor-pointer flex items-center gap-0.5`}
+                className={`text-xs font-normal ${textColor} ${textHover} transition-colors whitespace-nowrap cursor-pointer flex items-center gap-0.5`}
               >
                 Blog
               </a>
@@ -272,12 +403,12 @@ export default function Header({ forceDark = false }: { forceDark?: boolean }) {
                 onClick={handleSearchClick}
                 className={`hidden md:flex w-4 h-4 items-center justify-center ${textColor} ${textHover} transition-colors cursor-pointer`}
               >
-                <i className="ri-search-line text-sm"></i>
+                <Icon name="search" className="text-sm" />
               </a>
               <a
                 href="/contact"
                 onClick={(e) => handleNavClick(e, '/contact')}
-                className="hidden md:inline-flex px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap cursor-pointer transition-all"
+                className="group/contact press hidden md:inline-flex px-4 py-1.5 rounded-full text-xs font-normal whitespace-nowrap cursor-pointer transition-all"
                 style={contactBg}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.background = contactHoverBg;
@@ -288,7 +419,7 @@ export default function Header({ forceDark = false }: { forceDark?: boolean }) {
               >
                 Contact
                 <span className="ml-1 inline-flex w-4 h-4 items-center justify-center">
-                  <i className="ri-arrow-right-up-line text-xs"></i>
+                  <Icon name="arrow-up-right" className="text-xs transition-transform duration-500 group-hover/contact:translate-x-0.5 group-hover/contact:-translate-y-0.5" />
                 </span>
               </a>
 
@@ -298,45 +429,51 @@ export default function Header({ forceDark = false }: { forceDark?: boolean }) {
                 onClick={() => { setMobileMenuOpen(!mobileMenuOpen); setMobileSubmenu(null); }}
                 aria-label="Toggle menu"
               >
-                <i className={`${mobileMenuOpen ? 'ri-close-line' : 'ri-menu-line'} text-2xl`}></i>
+                <Icon name={mobileMenuOpen ? 'x' : 'menu'} className="text-2xl" />
               </button>
             </div>
           </div>
         </div>
 
-        {/* Mega Dropdown Panel (Desktop) */}
+        {/* Dropdown sheet (desktop), like apple.com: one frosted sheet, edge to
+            edge, shared by every menu. It starts behind the pill bar (which sits
+            on top, unchanged) and unfolds downward to the open menu's height,
+            glides between menus, and folds back up on close. The content keeps
+            the bar's width so it lines up with the logo. */}
         <div
-          className={`absolute left-0 right-0 transition-all duration-500 ease-in-out overflow-hidden hidden md:block ${
-            isOpen ? 'max-h-[600px] opacity-100' : 'max-h-0 opacity-0'
-          }`}
-          style={{ top: '88px' }}
-          onMouseEnter={handleDropdownEnter}
-          onMouseLeave={handleMouseLeave}
+          data-menu-panel
+          className={`absolute inset-x-0 top-0 z-0 hidden md:block overflow-hidden ${isOpen ? '' : 'pointer-events-none'}`}
+          onPointerEnter={cancelClose}
+          style={{
+            height: isOpen ? BAR_H + paneHeights[shownMenu] : BAR_H,
+            opacity: isOpen ? 1 : 0,
+            background: 'rgba(255, 255, 255, 0.9)',
+            backdropFilter: 'blur(28px) saturate(180%)',
+            WebkitBackdropFilter: 'blur(28px) saturate(180%)',
+            boxShadow: isOpen ? '0 24px 48px -24px rgba(0, 0, 0, 0.18)' : 'none',
+            transition: isOpen
+              ? `height 520ms ${EASE}, opacity 240ms ease-out, box-shadow 520ms ${EASE}`
+              : `height 380ms ${EASE}, opacity 260ms ease-in 80ms, box-shadow 300ms ease-in`,
+          }}
         >
-          <div className="mx-auto max-w-7xl px-4">
+          <div className="relative mx-auto max-w-7xl px-4" style={{ marginTop: BAR_H }}>
             <div
-              className="rounded-2xl overflow-hidden"
-              style={{
-                background: '#FFFFFF',
-                border: '1px solid #E8E5E0',
-                boxShadow: '0 20px 60px rgba(0, 0, 0, 0.12)',
-              }}
+              ref={inspiredPane}
+              inert={!(isOpen && shownMenu === 'inspired')}
+              className="absolute inset-x-4 top-0"
             >
-              <div
-                className={`transition-all duration-400 ${
-                  activeDropdown === 'products' ? 'block' : 'hidden'
-                }`}
-              >
-                <ProductsDropdown navigate={navigate} onClose={() => setActiveDropdown(null)} />
-              </div>
-
-              <div
-                className={`transition-all duration-400 ${
-                  activeDropdown === 'inspired' ? 'block' : 'hidden'
-                }`}
-              >
-                <InspiredDropdown navigate={navigate} onClose={() => setActiveDropdown(null)} />
-              </div>
+              <InspiredDropdown
+                on={isOpen && shownMenu === 'inspired'}
+                navigate={navigate}
+                onClose={closeNow}
+              />
+            </div>
+            <div
+              ref={aboutPane}
+              inert={!(isOpen && shownMenu === 'about')}
+              className="absolute inset-x-4 top-0"
+            >
+              <AboutDropdown on={isOpen && shownMenu === 'about'} onNavigate={handleNavClick} firstColWidth={aboutColW} />
             </div>
           </div>
         </div>
@@ -351,7 +488,10 @@ export default function Header({ forceDark = false }: { forceDark?: boolean }) {
           mobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       >
-        <div className="absolute inset-0 bg-black/30" onClick={() => { setMobileMenuOpen(false); setMobileSubmenu(null); }} />
+        <div
+          className="absolute inset-0 bg-black/25 backdrop-blur-md"
+          onClick={() => { setMobileMenuOpen(false); setMobileSubmenu(null); }}
+        />
         <div
           className={`absolute top-[88px] left-4 right-4 bg-white rounded-2xl shadow-2xl overflow-hidden transition-all duration-400 ${
             mobileMenuOpen ? 'translate-y-0 opacity-100' : '-translate-y-4 opacity-0'
@@ -362,69 +502,19 @@ export default function Header({ forceDark = false }: { forceDark?: boolean }) {
             <a
               href="/"
               onClick={(e) => handleNavClick(e, '/')}
-              className="flex items-center px-6 py-3.5 text-sm font-medium text-hulma-green hover:bg-hulma-ghost transition-colors cursor-pointer"
+              className="flex items-center px-6 py-3.5 text-sm font-normal text-hulma-green hover:bg-hulma-ghost transition-colors cursor-pointer"
             >
               Home
             </a>
 
-            {/* Products with submenu */}
-            <div>
-              <div className="flex items-center justify-between hover:bg-hulma-ghost transition-colors">
-                <a
-                  href="/#products"
-                  onClick={(e) => handleNavClick(e, '/', '#products')}
-                  className="flex-1 px-6 py-3.5 text-sm font-medium text-hulma-green cursor-pointer"
-                >
-                  Products
-                </a>
-                <button
-                  className="px-4 py-3.5 text-hulma-green cursor-pointer"
-                  onClick={() => setMobileSubmenu(mobileSubmenu === 'products' ? null : 'products')}
-                  aria-label="Toggle products submenu"
-                >
-                  <span className={`w-5 h-5 flex items-center justify-center transition-transform duration-300 ${mobileSubmenu === 'products' ? 'rotate-180' : ''}`}>
-                    <i className="ri-arrow-down-s-line text-sm"></i>
-                  </span>
-                </button>
-              </div>
-              <div className={`overflow-hidden transition-all duration-300 ${mobileSubmenu === 'products' ? 'max-h-[500px]' : 'max-h-0'}`}>
-                <div className="bg-hulma-ghost/50 py-2 px-6">
-                  <p className="text-[11px] font-semibold uppercase tracking-widest text-hulma-brown/60 mb-2 mt-1">Material Look</p>
-                  {productMenuData.materialLook.map((item) => (
-                    <a
-                      key={item}
-                      href="/coming-soon"
-                      onClick={(e) => { e.preventDefault(); setMobileMenuOpen(false); setMobileSubmenu(null); navigate('/coming-soon'); }}
-                      className="block py-2 text-sm text-hulma-green/80 hover:text-hulma-orange transition-colors cursor-pointer"
-                    >
-                      {item}
-                    </a>
-                  ))}
-                  <p className="text-[11px] font-semibold uppercase tracking-widest text-hulma-brown/60 mb-2 mt-4">Series</p>
-                  {productMenuData.series.map((item) => (
-                    <a
-                      key={item}
-                      href="/coming-soon"
-                      onClick={(e) => { e.preventDefault(); setMobileMenuOpen(false); setMobileSubmenu(null); navigate('/coming-soon'); }}
-                      className="block py-2 text-sm text-hulma-green/80 hover:text-hulma-orange transition-colors cursor-pointer"
-                    >
-                      {item}
-                    </a>
-                  ))}
-                  <p className="text-[11px] font-semibold uppercase tracking-widest text-hulma-brown/60 mb-2 mt-4">Colors</p>
-                  {productMenuData.colors.map((item) => (
-                    <a
-                      key={item}
-                      href="/coming-soon"
-                      onClick={(e) => { e.preventDefault(); setMobileMenuOpen(false); setMobileSubmenu(null); navigate('/coming-soon'); }}
-                      className="block py-2 text-sm text-hulma-green/80 hover:text-hulma-orange transition-colors cursor-pointer"
-                    >
-                      {item}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            </div>
+            {/* Products (its submenu is off for now) */}
+            <a
+              href="/coming-soon"
+              onClick={(e) => handleNavClick(e, '/coming-soon')}
+              className="flex items-center px-6 py-3.5 text-sm font-normal text-hulma-green hover:bg-hulma-ghost transition-colors cursor-pointer"
+            >
+              Products
+            </a>
 
             {/* Get Inspired with submenu */}
             <div>
@@ -432,7 +522,7 @@ export default function Header({ forceDark = false }: { forceDark?: boolean }) {
                 <a
                   href="/projects"
                   onClick={(e) => handleNavClick(e, '/projects')}
-                  className="flex-1 px-6 py-3.5 text-sm font-medium text-hulma-green cursor-pointer"
+                  className="flex-1 px-6 py-3.5 text-sm font-normal text-hulma-green cursor-pointer"
                 >
                   Get Inspired
                 </a>
@@ -442,13 +532,22 @@ export default function Header({ forceDark = false }: { forceDark?: boolean }) {
                   aria-label="Toggle inspired submenu"
                 >
                   <span className={`w-5 h-5 flex items-center justify-center transition-transform duration-300 ${mobileSubmenu === 'inspired' ? 'rotate-180' : ''}`}>
-                    <i className="ri-arrow-down-s-line text-sm"></i>
+                    <Icon name="chevron-down" className="text-sm" />
                   </span>
                 </button>
               </div>
-              <div className={`overflow-hidden transition-all duration-300 ${mobileSubmenu === 'inspired' ? 'max-h-[400px]' : 'max-h-0'}`}>
+              <div
+                className="grid"
+                style={{
+                  gridTemplateRows: mobileSubmenu === 'inspired' ? '1fr' : '0fr',
+                  opacity: mobileSubmenu === 'inspired' ? 1 : 0,
+                  transition: `grid-template-rows 420ms ${EASE}, opacity 300ms ease-out`,
+                }}
+                inert={mobileSubmenu !== 'inspired'}
+              >
+                <div className="overflow-hidden min-h-0">
                 <div className="bg-hulma-ghost/50 py-2 px-6">
-                  <p className="text-[11px] font-semibold uppercase tracking-widest text-hulma-brown/60 mb-2 mt-1">By Category</p>
+                  <p className="text-xs font-normal text-hulma-brown/60 mb-2 mt-1">By category</p>
                   {inspiredCategories.map((cat) => (
                     <a
                       key={cat}
@@ -465,21 +564,68 @@ export default function Header({ forceDark = false }: { forceDark?: boolean }) {
                     </a>
                   ))}
                 </div>
+                </div>
+              </div>
+            </div>
+
+            {/* About with submenu */}
+            <div>
+              <div className="flex items-center justify-between hover:bg-hulma-ghost transition-colors">
+                <a
+                  href="/about"
+                  onClick={(e) => handleNavClick(e, '/about')}
+                  className="flex-1 px-6 py-3.5 text-sm font-normal text-hulma-green cursor-pointer"
+                >
+                  About
+                </a>
+                <button
+                  className="px-4 py-3.5 text-hulma-green cursor-pointer"
+                  onClick={() => setMobileSubmenu(mobileSubmenu === 'about' ? null : 'about')}
+                  aria-label="Toggle about submenu"
+                >
+                  <span className={`w-5 h-5 flex items-center justify-center transition-transform duration-300 ${mobileSubmenu === 'about' ? 'rotate-180' : ''}`}>
+                    <Icon name="chevron-down" className="text-sm" />
+                  </span>
+                </button>
+              </div>
+              <div
+                className="grid"
+                style={{
+                  gridTemplateRows: mobileSubmenu === 'about' ? '1fr' : '0fr',
+                  opacity: mobileSubmenu === 'about' ? 1 : 0,
+                  transition: `grid-template-rows 420ms ${EASE}, opacity 300ms ease-out`,
+                }}
+                inert={mobileSubmenu !== 'about'}
+              >
+                <div className="overflow-hidden min-h-0">
+                  <div className="bg-hulma-ghost/50 py-2 px-6">
+                    {ABOUT_LINKS.map((l) => (
+                      <a
+                        key={l.href}
+                        href={l.href}
+                        onClick={(e) => { setMobileSubmenu(null); handleNavClick(e, l.href); }}
+                        className="block py-2 text-sm text-hulma-green/80 hover:text-hulma-orange transition-colors cursor-pointer"
+                      >
+                        {l.label}
+                      </a>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
 
             <a
-              href="/about"
-              onClick={(e) => handleNavClick(e, '/about')}
-              className="flex items-center px-6 py-3.5 text-sm font-medium text-hulma-green hover:bg-hulma-ghost transition-colors cursor-pointer"
+              href="/faqs"
+              onClick={(e) => handleNavClick(e, '/faqs')}
+              className="flex items-center px-6 py-3.5 text-sm font-normal text-hulma-green hover:bg-hulma-ghost transition-colors cursor-pointer"
             >
-              About Us
+              FAQs
             </a>
 
             <a
               href="/blog"
               onClick={(e) => handleNavClick(e, '/blog')}
-              className="flex items-center px-6 py-3.5 text-sm font-medium text-hulma-green hover:bg-hulma-ghost transition-colors cursor-pointer"
+              className="flex items-center px-6 py-3.5 text-sm font-normal text-hulma-green hover:bg-hulma-ghost transition-colors cursor-pointer"
             >
               Blog
             </a>
@@ -489,7 +635,7 @@ export default function Header({ forceDark = false }: { forceDark?: boolean }) {
               <a
                 href="/contact"
                 onClick={(e) => handleNavClick(e, '/contact')}
-                className="flex items-center justify-center w-full py-3 rounded-full text-sm font-medium text-white whitespace-nowrap cursor-pointer transition-all"
+                className="flex items-center justify-center w-full py-3 rounded-full text-sm font-normal text-white whitespace-nowrap cursor-pointer transition-all"
                 style={{ background: '#766C62' }}
               >
                 Contact
@@ -499,12 +645,18 @@ export default function Header({ forceDark = false }: { forceDark?: boolean }) {
         </div>
       </div>
 
-      {/* Desktop Backdrop overlay */}
+      {/* Desktop backdrop: softly blurs and dims the page behind an open menu */}
       <div
-        className={`fixed inset-0 z-40 bg-black/20 transition-opacity duration-500 hidden md:block ${
-          isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-        }`}
-        onClick={() => setActiveDropdown(null)}
+        className="fixed inset-0 z-40 hidden md:block"
+        style={{
+          opacity: isOpen ? 1 : 0,
+          pointerEvents: isOpen ? 'auto' : 'none',
+          background: 'rgba(30, 27, 24, 0.14)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+          transition: `opacity ${isOpen ? 420 : 320}ms ${EASE}`,
+        }}
+        onClick={closeNow}
       />
     </>
   );
@@ -625,7 +777,7 @@ function ProductsDropdown({ navigate, onClose }: { navigate: ReturnType<typeof u
               >
                 Browse Everything
                 <span className="w-4 h-4 flex items-center justify-center group-hover:translate-x-1 transition-transform">
-                  <i className="ri-arrow-right-line text-sm"></i>
+                  <Icon name="arrow-right" className="text-sm" />
                 </span>
               </a>
             </div>
@@ -677,7 +829,76 @@ function ProductsDropdown({ navigate, onClose }: { navigate: ReturnType<typeof u
   );
 }
 
-function InspiredDropdown({ navigate, onClose }: { navigate: ReturnType<typeof useNavigate>; onClose: () => void }) {
+// apple.com-style columns: a grey heading over big main links, then a smaller
+// link column beside it.
+const ABOUT_COLUMNS = [
+  { heading: 'Work with us', links: [
+    { href: '/contact', label: 'Contact us' },
+    { href: '/book-presentation', label: 'Book a presentation' },
+  ] },
+] as const;
+
+function AboutDropdown({
+  on,
+  onNavigate,
+  firstColWidth,
+}: {
+  on: boolean;
+  onNavigate: (e: React.MouseEvent<HTMLAnchorElement>, path: string) => void;
+  /** Lines the "Work with us" column up under the Home link. */
+  firstColWidth: number | null;
+}) {
+  return (
+    <div className="px-6 pt-8 pb-12">
+      <div className="flex">
+        <div data-about-start className="flex-shrink-0 pr-6" style={{ ...reveal(on, 0), width: firstColWidth || 288 }}>
+          <h4 className="text-xs font-normal text-hulma-brown/60 mb-3.5">About Hulma</h4>
+          <ul className="space-y-2">
+            {ABOUT_LINKS.map((l) => (
+              <li key={l.href}>
+                <a
+                  href={l.href}
+                  onClick={(e) => onNavigate(e, l.href)}
+                  className="text-xl font-semibold tracking-tight text-hulma-green hover:text-hulma-orange transition-colors cursor-pointer"
+                >
+                  {l.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        {ABOUT_COLUMNS.map((col, i) => (
+          <div key={col.heading} className="min-w-[10rem]" style={reveal(on, i + 1)}>
+            <h4 className="text-xs font-normal text-hulma-brown/60 mb-3.5">{col.heading}</h4>
+            <ul className="space-y-2">
+              {col.links.map((l) => (
+                <li key={l.href}>
+                  <a
+                    href={l.href}
+                    onClick={(e) => onNavigate(e, l.href)}
+                    className="text-[13px] font-normal text-hulma-green hover:text-hulma-orange transition-colors cursor-pointer"
+                  >
+                    {l.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function InspiredDropdown({
+  on,
+  navigate,
+  onClose,
+}: {
+  on: boolean;
+  navigate: ReturnType<typeof useNavigate>;
+  onClose: () => void;
+}) {
   const { projects } = useProjects();
   const inspiredCategories = useProjectCategories();
   const featured = projects.filter((p) => p.featured);
@@ -702,71 +923,73 @@ function InspiredDropdown({ navigate, onClose }: { navigate: ReturnType<typeof u
   };
 
   return (
-    <div className="p-8">
-      <div className="flex gap-8">
-        {/* Categories Column */}
-        <div className="w-48 flex-shrink-0">
-          <h4 className="text-xs font-semibold uppercase tracking-widest text-hulma-brown mb-4">
-            <a 
-              href="/projects" 
-              onClick={handleInspirationClick}
-              className="cursor-pointer hover:text-hulma-orange transition-colors"
-            >
-              By Category
-            </a>
-          </h4>
-          <ul className="space-y-2.5">
-            {inspiredCategories.map((cat) => (
-              <li key={cat}>
-                <a
-                  href={`/projects?category=${encodeURIComponent(cat)}`}
-                  onClick={(e) => handleCategoryClick(e, cat)}
-                  className="text-sm text-hulma-green/80 hover:text-hulma-orange transition-colors cursor-pointer"
-                >
-                  {cat}
-                </a>
-              </li>
-            ))}
-          </ul>
+    // One grid with three rows (headings, list/photos, links/names), so "View
+    // all projects" always sits on the same line as the project names. Each
+    // card spans the last two rows through a subgrid.
+    <div className="px-6 pt-8 pb-12">
+      <div className="grid grid-cols-[13rem_repeat(4,minmax(0,1fr))] gap-x-4">
+        {/* Categories column */}
+        <h4 className="col-start-1 row-start-1 mr-4 text-xs font-normal text-hulma-brown/60 mb-3.5" style={reveal(on, 0)}>
           <a
             href="/projects"
             onClick={handleInspirationClick}
-            className="inline-block mt-5 text-xs font-semibold uppercase tracking-wider text-hulma-orange hover:text-hulma-brown transition-colors cursor-pointer"
+            className="cursor-pointer hover:text-hulma-orange transition-colors"
           >
-            View All Projects
+            By category
+          </a>
+        </h4>
+        <ul className="col-start-1 row-start-2 mr-4 space-y-2" style={reveal(on, 0)}>
+          {inspiredCategories.map((cat) => (
+            <li key={cat}>
+              <a
+                href={`/projects?category=${encodeURIComponent(cat)}`}
+                onClick={(e) => handleCategoryClick(e, cat)}
+                className="text-[13px] font-normal text-hulma-green hover:text-hulma-orange transition-colors cursor-pointer"
+              >
+                {cat}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div className="col-start-1 row-start-3 mr-4 mt-2 text-xs" style={reveal(on, 0)}>
+          <a
+            href="/projects"
+            onClick={handleInspirationClick}
+            className="text-xs font-medium text-hulma-orange hover:text-hulma-brown transition-colors cursor-pointer"
+          >
+            View all projects
           </a>
         </div>
 
-        {/* Featured Projects Grid */}
-        <div className="flex-1">
-          <h4 className="text-xs font-semibold uppercase tracking-widest text-hulma-brown mb-4">
-            Featured Projects
-          </h4>
-          <div className="grid grid-cols-4 gap-4">
-            {featuredProjects.map((project) => (
-              <a
-                key={project.id}
-                href={`/project/${project.slug}`}
-                onClick={(e) => handleProjectClick(e, project.slug)}
-                className="group cursor-pointer"
-              >
-                <div className="relative aspect-[4/3] w-full rounded-lg overflow-hidden">
-                  <img
-                    src={project.image}
-                    alt={project.name}
-                    className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500 group-hover:scale-105"
-                    style={{ objectPosition: project.imagePosition || 'top' }}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                </div>
-                <p className="mt-2 text-xs font-medium text-hulma-green group-hover:text-hulma-orange transition-colors">
-                  {project.name}
-                </p>
-                <p className="text-[11px] text-hulma-brown/70">{project.location}</p>
-              </a>
-            ))}
-          </div>
-        </div>
+        {/* Featured projects */}
+        <h4 className="col-start-2 col-span-4 row-start-1 text-xs font-normal text-hulma-brown/60 mb-3.5" style={reveal(on, 1)}>
+          Featured projects
+        </h4>
+        {featuredProjects.map((project, i) => (
+          <a
+            key={project.id}
+            href={`/project/${project.slug}`}
+            onClick={(e) => handleProjectClick(e, project.slug)}
+            className="group cursor-pointer grid grid-rows-subgrid row-start-2 row-span-2"
+            style={{ ...reveal(on, i + 2), gridColumnStart: i + 2 }}
+          >
+            <div className="self-start relative aspect-[4/3] w-full rounded-lg overflow-hidden">
+              <img
+                src={project.image}
+                alt={project.name}
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                style={{ objectPosition: project.imagePosition || 'top' }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+            </div>
+            <div className="mt-2">
+              <p className="text-xs font-medium text-hulma-green group-hover:text-hulma-orange transition-colors">
+                {project.name}
+              </p>
+              <p className="text-[11px] text-hulma-brown/70">{project.location}</p>
+            </div>
+          </a>
+        ))}
       </div>
     </div>
   );

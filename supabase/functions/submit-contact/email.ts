@@ -113,7 +113,7 @@ function frame(opts: { preheader: string; hero?: string; heroAlt?: string; body:
         ${opts.brandFooter === false ? '' : `
         <p style="margin:0 0 18px;font-family:${SERIF};font-size:20px;font-weight:300;color:${C.ink}">Your Vision, ${accent('Our Craft.')}</p>
         <p style="margin:0 0 8px;font-size:13px;line-height:1.7">
-          ${footerLink('Projects', `${SITE}/projects`)} &nbsp;&middot;&nbsp; ${footerLink('Request samples', `${SITE}/request-samples`)} &nbsp;&middot;&nbsp; ${footerLink('Book a presentation', `${SITE}/book-presentation`)}
+          ${footerLink('Projects', `${SITE}/projects`)} &nbsp;&middot;&nbsp; ${footerLink('Book a presentation', `${SITE}/book-presentation`)}
         </p>
         <p style="margin:0 0 20px;font-size:13px;line-height:1.7">
           ${socials.map(([n, u]) => footerLink(n, u)).join(' &nbsp;&middot;&nbsp; ')}

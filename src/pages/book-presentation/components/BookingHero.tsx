@@ -1,44 +1,34 @@
 import { useEffect, useState } from 'react';
+import { PILL, SOFT } from '../../about/components/ui';
 
+/** Plain white page heading, built like the FAQs heading: pill, bold title, soft line. */
 export default function BookingHero() {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsVisible(true), 200);
-    return () => clearTimeout(timer);
+    const t = setTimeout(() => setIsVisible(true), 100);
+    return () => clearTimeout(t);
   }, []);
 
-  return (
-    <section className="relative h-[44vh] min-h-[320px] flex items-end overflow-hidden">
-      <div className="absolute inset-0">
-        <img
-          src="/images/site/booking-hero-filipino-v1-001.webp"
-          alt=""
-          className="w-full h-full object-cover object-center"
-        />
-        <div className="absolute inset-0" style={{ background: 'rgba(248,244,238,0.82)' }} />
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background: 'radial-gradient(ellipse 60% 70% at 10% 100%, rgba(177,141,117,0.12) 0%, transparent 65%)',
-          }}
-        />
-      </div>
+  const reveal = (delay: number) => ({
+    className: `opacity-0-init ${isVisible ? 'animate-fade-up' : ''}`,
+    style: { animationDelay: `${delay}ms` },
+  });
 
-      <div className="relative z-10 w-full px-6 lg:px-12 pb-14">
-        <div className="max-w-6xl mx-auto">
-          <h1
-            className={`font-serif font-light text-hulma-green leading-tight transition-all duration-1000 ${
-              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-            }`}
-            style={{ fontSize: 'clamp(1.6rem, 3vw, 2.8rem)' }}
-          >
-            Book a product
-            <br />
-            <em className="italic text-hulma-brown">presentation.</em>
-          </h1>
-        </div>
+  return (
+    <section className="max-w-7xl mx-auto px-4 pt-32 md:pt-36 text-center">
+      <div {...reveal(0)}>
+        <span className={PILL}>Presentation</span>
       </div>
+      <h1
+        className={`mt-4 text-[32px] sm:text-4xl md:text-[46px] font-serif font-black text-hulma-brown leading-tight ${reveal(80).className}`}
+        style={reveal(80).style}
+      >
+        Book a Presentation
+      </h1>
+      <p className={`mt-3 text-sm md:text-base font-medium ${SOFT} ${reveal(160).className}`} style={reveal(160).style}>
+        See our work and materials, in person or online.
+      </p>
     </section>
   );
 }

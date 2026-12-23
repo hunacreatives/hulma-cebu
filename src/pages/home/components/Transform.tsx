@@ -74,22 +74,15 @@ export default function Transform() {
             Experience Our Materials
           </h2>
           <p className="text-xs text-white/70 mb-3 max-w-md mx-auto leading-relaxed">
-            Schedule a product presentation or request material samples to evaluate our fiberglass finishes for your project.
+            Book a product presentation to see our fiberglass finishes for your project.
           </p>
 
           <div className="flex flex-col items-center justify-center gap-3">
             <Link
               to="/book-presentation"
-              className="w-full sm:w-auto relative px-6 py-3 bg-transparent border border-white/30 text-white rounded-full text-xs font-medium hover:bg-white/10 transition-all whitespace-nowrap cursor-pointer tracking-wide overflow-hidden group text-center"
-            >
-              <span className="relative z-10">Book a Product Presentation</span>
-              <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
-            </Link>
-            <Link
-              to="/request-samples"
               className="w-full sm:w-auto relative px-6 py-3 bg-white text-hulma-green rounded-full text-xs font-medium hover:bg-hulma-taupe hover:text-hulma-brown hover:scale-105 active:scale-95 transition-all duration-200 whitespace-nowrap cursor-pointer tracking-wide overflow-hidden group text-center"
             >
-              <span className="relative z-10">Request Product Samples</span>
+              <span className="relative z-10">Book a Product Presentation</span>
               <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-hulma-brown/10 to-transparent"></div>
             </Link>
           </div>

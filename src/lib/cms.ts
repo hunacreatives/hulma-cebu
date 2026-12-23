@@ -5,6 +5,15 @@
 import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { projects as builtInProjects } from '../mocks/projects';
+import { PROJECT_HIGHLIGHTS, type ProjectHighlight } from '../mocks/projectHighlights';
+
+import { PROJECT_VIDEOS, type ProjectVideo } from '../mocks/projectVideos';
+
+export type { ProjectHighlight, ProjectVideo };
+
+/** The project's own highlights, or the built-in ones for its web address. */
+export const highlightsFor = (slug: string, own?: ProjectHighlight[] | null): ProjectHighlight[] =>
+  own?.length ? own : PROJECT_HIGHLIGHTS[slug] ?? [];
 
 // ---------------------------------------------------------------- types
 
@@ -31,6 +40,10 @@ export interface Project {
   /** CSS object-position for the cover, e.g. 'center 30%'. */
   imagePosition: string;
   gallery: GalleryImage[];
+  /** "Material Highlights" on the project page. */
+  highlights: ProjectHighlight[];
+  /** Plays as the last slide of the gallery. */
+  video?: ProjectVideo;
   featured: boolean;
   darkHeader: boolean;
   seoTitle: string;
@@ -84,6 +97,8 @@ export interface ProjectRow {
   cover_alt: string | null;
   cover_position: string | null;
   gallery: GalleryImage[] | null;
+  /** Added by project-highlights.sql; missing on databases that haven't run it yet. */
+  highlights?: ProjectHighlight[] | null;
   featured: boolean;
   dark_header: boolean;
   sort_order: number;
@@ -111,6 +126,8 @@ export const rowToProject = (r: ProjectRow): Project => ({
   imageAlt: r.cover_alt ?? '',
   imagePosition: r.cover_position ?? '',
   gallery: r.gallery ?? [],
+  highlights: highlightsFor(r.slug, r.highlights),
+  video: PROJECT_VIDEOS[r.slug],
   featured: r.featured,
   darkHeader: r.dark_header,
   seoTitle: r.seo_title ?? '',
@@ -122,7 +139,16 @@ export const rowToProject = (r: ProjectRow): Project => ({
 const tailwindPosition = (cls?: string) =>
   cls?.match(/object-\[(.+)\]/)?.[1].replace(/_/g, ' ') ?? '';
 
-export const BUILT_IN_PROJECTS: Project[] = builtInProjects.map((p, i) => ({
+// Featured on the homepage slider and in the Get Inspired menu. On the live
+// site the admin's Featured toggle decides instead.
+const BUILT_IN_FEATURED = new Set([
+  'dosage',
+  'jpark-island-resort-waterpark', // the mushroom pool, not the Casino entry
+  'happy-play-cafe-robinsons-galleria',
+  'city-hall-of-justice',
+]);
+
+export const BUILT_IN_PROJECTS: Project[] = builtInProjects.map((p) => ({
   id: `built-in-${p.id}`,
   slug: p.slug,
   name: p.name,
@@ -138,7 +164,9 @@ export const BUILT_IN_PROJECTS: Project[] = builtInProjects.map((p, i) => ({
   imageAlt: '',
   imagePosition: tailwindPosition((p as { imagePosition?: string }).imagePosition),
   gallery: p.gallery,
-  featured: i < 4,
+  highlights: highlightsFor(p.slug),
+  video: PROJECT_VIDEOS[p.slug],
+  featured: BUILT_IN_FEATURED.has(p.slug),
   darkHeader: p.slug === 'city-hall-of-justice',
   seoTitle: '',
   seoDescription: '',
@@ -174,7 +202,8 @@ interface Content {
   projects: Project[];
 }
 
-const CACHE_KEY = 'hulma-content-v1';
+// Bump when Project gains a field, so old copies saved in browsers are skipped.
+const CACHE_KEY = 'hulma-content-v2';
 const TIMEOUT_MS = 8000;
 
 const builtIn: Content = { settings: DEFAULT_SETTINGS, projects: BUILT_IN_PROJECTS };
@@ -265,3 +294,7 @@ export function useProjectCategories(): string[] {
   const { projects } = useProjects();
   return Array.from(new Set(projects.map((p) => p.category).filter(Boolean)));
 }
+
+/** Display form of a project's type list: "A, B, C" → "A / B / C". */
+export const formatProjectType = (type: string): string =>
+  type.split(/\s*[,/]\s*/).filter(Boolean).join(' / ');

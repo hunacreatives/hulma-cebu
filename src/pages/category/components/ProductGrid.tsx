@@ -50,11 +50,11 @@ export default function ProductGrid({ subCategories, products }: ProductGridProp
               href={`#${product.id}`}
               className="group cursor-pointer"
             >
-              <div className="relative w-full aspect-square overflow-hidden bg-hulma-ghost/50 rounded-sm">
+              <div className="pop [--pop:1.04] relative w-full aspect-square overflow-hidden bg-hulma-ghost/50 rounded-sm">
                 <img
                   src={product.image}
                   alt={product.name}
-                  className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                  className="w-full h-full object-cover object-top"
                 />
               </div>
               <p className="mt-3 text-xs text-hulma-brown leading-relaxed group-hover:text-hulma-green transition-colors">

@@ -1,314 +1,203 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import AnimatedSection from '../../../components/feature/AnimatedSection';
+import Icon from '../../../components/Icon';
+import { BIG_TEXT, DARK, HEAD, PILL, SOFT } from './ui';
+import { progress, useScrollLinked } from './useScrollLinked';
 
-const values = [
+const VALUES = [
   {
-    id: 1,
-    title: 'Made-to-Order Craft',
-    tagline: 'Every piece begins with your idea.',
-    description:
-      "We don't work from catalogs. Every piece is made to order, built from drawings, sketches, and real project needs. Your idea is the starting point, not a limitation.",
-    image: '/images/333f9e1132674a880ff8d1df9b813467.webp',
-    icon: 'ri-tools-line',
+    label: 'Craft',
+    title: 'Made-to-order craft.',
+    text: "We don't work from catalogs. Every piece starts from your drawings, sketches, and real project needs.",
+    image: '/images/site/about-value-craft-005.webp',
+    alt: 'The finished Dosage counter at SM JMall',
+    // Phones and tablets centre on the sign; wide screens trim the floor.
+    position: 'object-center lg:object-[50%_35%]',
+    // Shown as a card pinned to the photo's right edge, so no screen crops it.
+    reference: {
+      image: '/images/site/about-value-craft-ref-001.webp',
+      alt: 'The SketchUp reference drawing the Dosage counter was built from',
+    },
   },
   {
-    id: 2,
-    title: 'Material Freedom',
-    tagline: 'What you draw is what we build.',
-    description:
-      "Fiberglass lets us bend, curve, texture, and scale without forcing the design to compromise. What you draw is what we build. No shortcuts, no substitutions.",
-    image: '/images/8967e121-7367-4bcd-b123-7c4d4ddc044e_Screenshot-2026-03-26-at-3.06.20AM.webp',
-    icon: 'ri-shape-line',
+    label: 'Freedom',
+    title: 'Material freedom.',
+    text: 'Fiberglass bends, curves, textures, and scales without asking the design to compromise. What you draw is what we build.',
+    image: '/images/site/about-value-freedom-001.webp',
+    alt: 'Gloved hands rolling fiberglass mat onto a curved shell in the workshop',
+    // Wide photo: centered on bigger screens; on phones it leans left to keep the hands and roller.
+    position: 'object-[35%_50%] sm:object-center',
   },
   {
-    id: 3,
-    title: 'Trusted Collaboration',
-    tagline: 'Partners in the process, not just suppliers.',
-    description:
-      'With over 30 years of experience, we work closely with architects, designers, and builders to deliver project-specific solutions. We are partners in the process, not just suppliers.',
-    image:
-      '/images/site/about-value-collab-001.webp',
-    icon: 'ri-team-line',
+    label: 'Collaboration',
+    title: 'Trusted collaboration.',
+    text: 'For over 30 years we have worked side by side with architects, designers, and builders. Partners in the process, not just suppliers.',
+    image: '/images/site/about-value-collab-008.webp',
+    alt: 'A hand sketching a curved form over an architectural floor plan',
+    // The pen hand sits in the middle of the photo; wide screens sit a little
+    // low to keep more of the sketch.
+    position: 'object-center lg:object-[50%_60%]',
   },
 ];
 
+const DURATION = 6000;
+
+/**
+ * Apple-style showcase: one large photo that crossfades between the three
+ * principles. A segmented control fills up as it plays, and a play/pause
+ * button stops it. It only runs while on screen.
+ */
 export default function AboutValues() {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [isVisible, setIsVisible] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const sectionRef = useRef<HTMLElement>(null);
+  const [active, setActive] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const [inView, setInView] = useState(false);
+  const [reduce, setReduce] = useState(false);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const bleedRef = useRef<HTMLDivElement>(null);
+  const zoomRef = useRef<HTMLDivElement>(null);
+
+  // Apple-style reveal tied to the scroll position: the photo enters full-bleed,
+  // edge to edge and slightly oversized, then glides into its rounded card in
+  // the page column as it scrolls into place.
+  const measure = useCallback(() => {
+    const frame = frameRef.current;
+    if (!frame) return 1;
+    const vh = window.innerHeight;
+    return progress(vh - frame.getBoundingClientRect().top, vh * 0.05, vh * 0.75);
+  }, []);
+  const apply = useCallback((t: number) => {
+    const frame = frameRef.current;
+    const bleed = bleedRef.current;
+    const zoom = zoomRef.current;
+    if (!frame || !bleed || !zoom) return;
+    const gutter = Math.max(0, frame.getBoundingClientRect().left);
+    bleed.style.left = `${-gutter}px`;
+    bleed.style.right = `${-gutter}px`;
+    bleed.style.borderRadius = '0px';
+    bleed.style.clipPath = `inset(0px ${gutter * t}px round ${22 * t}px)`;
+    zoom.style.transform = `scale(${1.08 - 0.08 * t})`;
+  }, []);
+  useScrollLinked(measure, apply);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) setIsVisible(true); },
-      { threshold: 0.1 }
-    );
-    if (sectionRef.current) observer.observe(sectionRef.current);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768);
-    check();
-    window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
-  }, []);
-
-  const handleInteraction = (index: number) => {
-    if (isMobile) {
-      setActiveIndex(prev => (prev === index ? -1 : index));
-    } else {
-      setActiveIndex(index);
+    // With reduced motion it never plays on its own: the tabs still switch photos.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setReduce(true);
+      setPlaying(false);
     }
-  };
+    const el = frameRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const running = playing && inView;
+  const v = VALUES[active];
 
   return (
-    <section
-      ref={sectionRef}
-      className="relative py-14 md:py-24 px-6 lg:px-16 overflow-hidden"
-      style={{ background: '#F5F4F0' }}
-    >
-      {/* Ambient glows */}
-      <div
-        className="absolute top-1/4 left-1/4 w-[500px] h-[500px] rounded-full pointer-events-none"
-        style={{
-          background: 'radial-gradient(circle, rgba(177,141,117,0.08) 0%, transparent 70%)',
-          filter: 'blur(60px)',
-        }}
-      />
-
-      <div className="max-w-7xl mx-auto relative z-10">
-        {/* Section header */}
-        <div
-          className={`mb-12 transition-all duration-700 ${
-            isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
-          }`}
-        >
-          <h2
-            className={`font-serif font-light text-hulma-green leading-tight transition-all duration-700 ${
-              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
-            }`}
-            style={{ fontSize: 'clamp(1.05rem, 1.6vw, 1.5rem)', textWrap: 'balance' } as React.CSSProperties}
-          >
-            Three principles that guide{' '}
-            <em className="italic text-hulma-brown">every piece we make.</em>
+    <section className="bg-hulma-ghost overflow-x-clip">
+      <div className="max-w-7xl mx-auto px-4 py-16 md:py-24">
+        <AnimatedSection direction="up" threshold={0.1}>
+          <span className={PILL}>What Guides Us</span>
+          <h2 className={HEAD}>
+            Three principles. <span className={SOFT}>Behind every piece we make.</span>
           </h2>
-        </div>
+        </AnimatedSection>
 
-        {/* ── DESKTOP: horizontal accordion ── */}
-        <div
-          className={`hidden md:flex gap-3 h-[480px] transition-all duration-700 delay-200 ${
-            isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
-          }`}
-        >
-          {values.map((value, index) => {
-            const isActive = activeIndex === index;
-            return (
-              <div
-                key={value.id}
-                onMouseEnter={() => setActiveIndex(index)}
-                className="relative rounded-2xl overflow-hidden cursor-pointer transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)]"
-                style={{
-                  flex: isActive ? '3.5' : '1',
-                  background: isActive ? 'rgba(20,22,20,0.2)' : 'rgba(255,255,255,0.82)',
-                  border: isActive ? '1px solid rgba(255,255,255,0.15)' : '1px solid rgba(63,68,63,0.10)',
-                  backdropFilter: 'blur(16px)',
-                  WebkitBackdropFilter: 'blur(16px)',
-                  transition: 'flex 0.7s cubic-bezier(0.4,0,0.2,1), background 0.5s ease, border-color 0.5s ease',
-                }}
-              >
-                {/* Background image */}
-                <div
-                  className="absolute inset-0 transition-opacity duration-700"
-                  style={{ opacity: isActive ? 1 : 0.12 }}
-                >
-                  <img src={value.image} alt={value.title} className="w-full h-full object-cover object-top" />
-                  <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-black/20" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-                </div>
+        <div>
+          <div ref={frameRef} className="relative aspect-[4/5] sm:aspect-[16/10] lg:aspect-[12/5]">
+            <div ref={bleedRef} className="absolute inset-0 overflow-hidden rounded-[22px] bg-hulma-taupe/20 will-change-[clip-path]">
+              <div ref={zoomRef} className="absolute inset-0 will-change-transform">
+                {VALUES.map((item, i) => (
+                  <img
+                    key={item.image}
+                    src={item.image}
+                    alt={item.alt}
+                    aria-hidden={i !== active}
+                    loading="lazy"
+                    className={`absolute inset-0 w-full h-full object-cover ${item.position} transition-[opacity,transform] ease-smooth ${
+                      i === active ? 'opacity-100 scale-100 duration-[1400ms]' : 'opacity-0 scale-[1.06] duration-[900ms]'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
 
-                {/* Collapsed state */}
-                <div
-                  className={`absolute inset-0 flex flex-col items-center justify-center gap-4 transition-all duration-500 ${
-                    isActive ? 'opacity-0 pointer-events-none' : 'opacity-100'
+            {VALUES.map((item, i) =>
+              item.reference ? (
+                <figure
+                  key={item.reference.image}
+                  aria-hidden={i !== active}
+                  className={`absolute top-3 right-3 sm:top-5 sm:right-5 lg:top-6 lg:right-6 w-[132px] sm:w-[190px] lg:w-[240px] p-1.5 sm:p-2 pb-2 sm:pb-2.5 rounded-[12px] sm:rounded-[14px] bg-white shadow-[0_10px_30px_rgba(20,16,12,0.25),0_2px_6px_rgba(20,16,12,0.12)] transition-[opacity,transform] ease-smooth ${
+                    i === active ? 'opacity-100 translate-y-0 duration-[1000ms] delay-300' : 'opacity-0 translate-y-2 duration-[600ms] pointer-events-none'
                   }`}
                 >
-                  <span
-                    className="font-serif font-light text-xs tracking-widest"
-                    style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', color: 'rgba(63,68,63,0.4)' }}
-                  >
-                    {value.id}
-                  </span>
-                  <div
-                    className="w-9 h-9 flex items-center justify-center rounded-full"
-                    style={{
-                      background: 'rgba(63,68,63,0.07)',
-                      border: '1px solid rgba(63,68,63,0.14)',
-                    }}
-                  >
-                    <i className={`${value.icon} text-sm`} style={{ color: 'rgba(63,68,63,0.55)' }} />
-                  </div>
-                  <span
-                    className="text-[11px] font-medium tracking-[0.18em] uppercase"
-                    style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', color: 'rgba(63,68,63,0.55)' }}
-                  >
-                    {value.title}
-                  </span>
-                </div>
+                  <img
+                    src={item.reference.image}
+                    alt={item.reference.alt}
+                    loading="lazy"
+                    className="block w-full aspect-[868/320] rounded-[6px]"
+                  />
+                  <figcaption className="mt-1.5 sm:mt-2 text-center text-[11px] sm:text-xs lg:text-[13px] font-semibold leading-none text-[#3a342e]">
+                    Reference
+                  </figcaption>
+                </figure>
+              ) : null,
+            )}
+          </div>
 
-                {/* Expanded content */}
-                <div
-                  className={`absolute inset-0 flex flex-col justify-end p-8 transition-all duration-600 ${
-                    isActive ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4 pointer-events-none'
-                  }`}
-                >
-                  <div
-                    className="rounded-xl p-6 max-w-sm"
-                    style={{
-                      background: 'rgba(255,255,255,0.82)',
-                      border: '1px solid rgba(255,255,255,0.9)',
-                      backdropFilter: 'blur(20px)',
-                      WebkitBackdropFilter: 'blur(20px)',
-                    }}
-                  >
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="text-[10px] tracking-[0.22em] uppercase text-hulma-brown/50">
-                        Principle {value.id}
-                      </span>
-                    </div>
-                    <h3
-                      className="font-serif font-bold text-hulma-green mb-1 leading-snug"
-                      style={{ fontSize: 'clamp(0.9rem, 1.2vw, 1.1rem)' }}
-                    >
-                      {value.title}
-                    </h3>
-                    <p className="text-hulma-brown/60 italic text-xs mb-3">{value.tagline}</p>
-                    <div className="w-full h-px mb-4" style={{ background: 'rgba(63,68,63,0.10)' }} />
-                    <p className="text-sm text-hulma-brown/70 leading-relaxed">{value.description}</p>
-                  </div>
-                </div>
+          {/* Caption */}
+          <div className="mt-7 md:mt-9 min-h-[104px] md:min-h-[84px] text-center" aria-live="polite">
+            <p key={active} className={`${BIG_TEXT} md:text-[21px] max-w-2xl mx-auto [text-wrap:balance] animate-fade-up`}>
+              <span className={DARK}>{v.title}</span> <span className={SOFT}>{v.text}</span>
+            </p>
+          </div>
 
-                {/* Top-right badge */}
-                <div className={`absolute top-5 right-5 transition-all duration-500 ${isActive ? 'opacity-100' : 'opacity-0'}`}>
-                  <div
-                    className="w-10 h-10 flex items-center justify-center rounded-full"
-                    style={{
-                      background: 'rgba(255,255,255,0.75)',
-                      border: '1px solid rgba(255,255,255,0.9)',
-                      backdropFilter: 'blur(10px)',
-                      WebkitBackdropFilter: 'blur(10px)',
-                    }}
+          {/* Controls */}
+          <div className="mt-5 md:mt-6 flex items-center justify-center gap-2.5">
+            <div className="inline-flex p-1 rounded-full bg-white shadow-[0_2px_12px_rgba(118,108,98,0.08)]">
+              {VALUES.map((item, i) => {
+                const on = i === active;
+                return (
+                  <button
+                    key={item.label}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setActive(i)}
+                    className={`relative overflow-hidden px-4 sm:px-5 py-2 rounded-full text-xs md:text-[13px] font-medium transition-colors duration-300 ${
+                      on ? 'bg-hulma-taupe/25 text-hulma-brown' : 'text-hulma-brown/60 hover:text-hulma-brown'
+                    }`}
                   >
-                    <span className="font-serif font-light text-hulma-green text-xs">{value.id}</span>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* ── MOBILE: vertical tap accordion ── */}
-        <div
-          className={`flex md:hidden flex-col gap-3 transition-all duration-700 delay-200 ${
-            isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
-          }`}
-        >
-          {values.map((value, index) => {
-            const isActive = activeIndex === index;
-            return (
-              <div
-                key={value.id}
-                onClick={() => handleInteraction(index)}
-                className="relative rounded-2xl overflow-hidden"
-                style={{
-                  background: 'rgba(63,68,63,0.06)',
-                  border: `1px solid ${isActive ? 'rgba(177,141,117,0.25)' : 'rgba(63,68,63,0.12)'}`,
-                  transition: 'border-color 0.3s ease',
-                }}
-              >
-                {/* Header row — always visible */}
-                <div className="flex items-center justify-between px-5 py-4">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="w-9 h-9 flex items-center justify-center rounded-full flex-shrink-0"
-                      style={{
-                        background: isActive ? 'rgba(177,141,117,0.2)' : 'rgba(63,68,63,0.08)',
-                        border: `1px solid ${isActive ? 'rgba(177,141,117,0.3)' : 'rgba(63,68,63,0.15)'}`,
-                        transition: 'background 0.3s ease, border-color 0.3s ease',
-                      }}
-                    >
-                      <i
-                        className={`${value.icon} text-sm`}
-                        style={{ color: isActive ? '#B18D75' : '#7a7a6e', transition: 'color 0.3s ease' }}
+                    {on && !reduce && (
+                      <span
+                        key={active}
+                        aria-hidden="true"
+                        className="absolute inset-0 origin-left bg-hulma-taupe/55"
+                        style={{
+                          animation: `slide-progress ${DURATION}ms linear forwards`,
+                          animationPlayState: running ? 'running' : 'paused',
+                        }}
+                        onAnimationEnd={() => setActive((a) => (a + 1) % VALUES.length)}
                       />
-                    </div>
-                    <div>
-                      <span className="text-[10px] tracking-[0.2em] uppercase text-hulma-brown/40 block mb-0.5">
-                        Principle {value.id}
-                      </span>
-                      <p className="text-sm font-bold text-hulma-green leading-snug">{value.title}</p>
-                    </div>
-                  </div>
-                  <div
-                    className="w-7 h-7 flex items-center justify-center rounded-full flex-shrink-0"
-                    style={{
-                      background: 'rgba(63,68,63,0.06)',
-                      border: '1px solid rgba(63,68,63,0.12)',
-                      transform: isActive ? 'rotate(180deg)' : 'rotate(0deg)',
-                      transition: 'transform 0.35s ease',
-                    }}
-                  >
-                    <i className="ri-arrow-down-s-line text-hulma-brown/50 text-sm" />
-                  </div>
-                </div>
-
-                {/* Expandable body — grid-rows trick for smooth animation */}
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateRows: isActive ? '1fr' : '0fr',
-                    transition: 'grid-template-rows 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
-                  }}
-                >
-                  <div style={{ overflow: 'hidden' }}>
-                    {/* Image */}
-                    <div className="relative w-full h-44 overflow-hidden">
-                      <img
-                        src={value.image}
-                        alt={value.title}
-                        className="w-full h-full object-cover object-top"
-                        loading="lazy"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-                    </div>
-
-                    {/* Content */}
-                    <div className="px-5 py-5">
-                      <p className="text-xs italic text-hulma-brown/60 mb-3">{value.tagline}</p>
-                      <div className="w-full h-px mb-3" style={{ background: 'rgba(63,68,63,0.1)' }} />
-                      <p className="text-sm text-hulma-brown/70 leading-relaxed">{value.description}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+                    )}
+                    <span className="relative">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {!reduce && (
+            <button
+              type="button"
+              aria-label={playing ? 'Pause' : 'Play'}
+              onClick={() => setPlaying((p) => !p)}
+              className="press w-10 h-10 rounded-full grid place-items-center bg-white text-hulma-brown text-[15px] shadow-[0_2px_12px_rgba(118,108,98,0.08)] transition-colors duration-300 hover:bg-hulma-brown hover:text-white"
+            >
+              <Icon name={playing ? 'pause' : 'play'} fill="currentColor" strokeWidth={0} />
+            </button>
+            )}
+          </div>
         </div>
-
-        {/* Bottom hint — desktop only */}
-        <p
-          className={`hidden md:block mt-5 text-center text-[10px] tracking-[0.2em] uppercase text-hulma-brown/30 transition-all duration-700 delay-500 ${
-            isVisible ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          Hover to explore each principle
-        </p>
-        <p
-          className={`md:hidden mt-5 text-center text-[10px] tracking-[0.2em] uppercase text-hulma-brown/30 transition-all duration-700 delay-500 ${
-            isVisible ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          Tap to explore each principle
-        </p>
       </div>
     </section>
   );

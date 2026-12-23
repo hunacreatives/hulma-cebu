@@ -1,4 +1,5 @@
 import { useState, type ReactNode, type FormEvent } from 'react';
+import Icon from '../Icon';
 
 const CORRECT_PASSWORD = 'HLCebu@2025';
 
@@ -128,8 +129,8 @@ export default function PasswordGate({ children }: PasswordGateProps) {
                 }}
               >
                 <div className="flex items-center justify-center w-11 h-11 flex-shrink-0">
-                  <i
-                    className="ri-lock-line"
+                  <Icon
+                    name="lock"
                     style={{
                       fontSize: '14px',
                       color: error ? 'rgba(220,100,80,0.7)' : 'rgba(177,141,117,0.6)',
@@ -154,8 +155,8 @@ export default function PasswordGate({ children }: PasswordGateProps) {
                   className="flex items-center justify-center w-11 h-11 flex-shrink-0 cursor-pointer"
                   style={{ color: 'rgba(177,141,117,0.4)' }}
                 >
-                  <i
-                    className={showPassword ? 'ri-eye-off-line' : 'ri-eye-line'}
+                  <Icon
+                    name={showPassword ? 'eye-off' : 'eye'}
                     style={{ fontSize: '14px' }}
                   />
                 </button>
@@ -196,7 +197,7 @@ export default function PasswordGate({ children }: PasswordGateProps) {
             >
               {success ? (
                 <span className="flex items-center justify-center gap-2">
-                  <i className="ri-check-line" style={{ fontSize: '15px' }} />
+                  <Icon name="check" style={{ fontSize: '15px' }} />
                   Access Granted
                 </span>
               ) : (

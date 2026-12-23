@@ -3,64 +3,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSEO } from '../../utils/seo';
 import Header from '../home/components/Header';
 import Footer from '../home/components/Footer';
-import { useProjects, type Project } from '../../lib/cms';
-
-function ProjectCard({
-  project,
-  index,
-  isVisible,
-}: {
-  project: Project;
-  index: number;
-  isVisible: boolean;
-}) {
-  const navigate = useNavigate();
-
-  return (
-    <a
-      href={`/project/${project.slug}`}
-      onClick={(e) => {
-        e.preventDefault();
-        navigate(`/project/${project.slug}`);
-      }}
-      className={`group relative flex flex-col overflow-hidden rounded-xl cursor-pointer opacity-0-init ${
-        isVisible ? 'animate-fade-up' : ''
-      }`}
-      style={{ animationDelay: `${index * 100}ms` }}
-    >
-      <div className="relative w-full h-64 overflow-hidden rounded-xl">
-        <img
-          src={project.image}
-          alt={project.name}
-          className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700 group-hover:scale-110 group-hover:brightness-110"
-          style={{ objectPosition: project.imagePosition || 'top' }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent rounded-xl opacity-100 group-hover:opacity-100 transition-opacity duration-500" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/0 via-black/0 to-black/0 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-
-        {/* Category badge */}
-        <div className="absolute top-3 right-4 z-10">
-          <span className="text-[10px] uppercase tracking-widest bg-white/15 backdrop-blur-sm text-white/80 px-2 py-0.5 rounded-full">
-            {project.category}
-          </span>
-        </div>
-
-        {/* Project name & location */}
-        <div className="absolute bottom-0 left-0 right-0 p-4 z-10">
-          <span className="text-[10px] text-white/55 font-sans uppercase tracking-wider block mb-0.5">
-            {project.location} · {project.year}
-          </span>
-          <span className="text-sm text-white font-sans font-semibold block leading-snug">
-            {project.name}
-          </span>
-          <p className="text-white/70 text-[11px] font-sans leading-relaxed line-clamp-2 mt-1 opacity-70 group-hover:opacity-100 transition-opacity duration-300">
-            {project.projectType ?? project.category}
-          </p>
-        </div>
-      </div>
-    </a>
-  );
-}
+import { formatProjectType, useProjects } from '../../lib/cms';
+import ProjectCard from '../../components/feature/ProjectCard';
+import CtaPill from '../../components/feature/CtaPill';
+import BackToTop from '../../components/feature/BackToTop';
+import Icon from '../../components/Icon';
 
 export default function InspirationPage() {
   const [isVisible, setIsVisible] = useState(false);
@@ -73,7 +20,7 @@ export default function InspirationPage() {
   const [searchParams] = useSearchParams();
 
   const { projects } = useProjects();
-  const categories = ['All', ...Array.from(new Set(projects.map((p) => p.category).filter(Boolean)))];
+  const categories = ['All', ...Array.from(new Set(projects.map((p) => p.category).filter(Boolean))).sort((a, b) => a.localeCompare(b))];
 
   const handleSort = (opt: 'date' | 'alpha') => {
     if (sortBy === opt) {
@@ -100,14 +47,15 @@ export default function InspirationPage() {
     }
   }, [searchParams]);
 
+  // Every word typed must appear somewhere in the project, in any order, so
+  // "travertine pedestal" or "pedestal beast" both find Beast Crew.
+  const searchWords = search.toLowerCase().split(/\s+/).filter(Boolean);
   const filtered = projects
     .filter((p) => {
-      const matchesSearch =
-        search === '' ||
-        p.name.toLowerCase().includes(search.toLowerCase()) ||
-        p.location.toLowerCase().includes(search.toLowerCase()) ||
-        p.category.toLowerCase().includes(search.toLowerCase()) ||
-        p.scope.toLowerCase().includes(search.toLowerCase());
+      const haystack = [p.name, p.location, p.category, p.projectType, formatProjectType(p.projectType), p.scope, p.description]
+        .join(' ')
+        .toLowerCase();
+      const matchesSearch = searchWords.every((w) => haystack.includes(w));
       const matchesCategory = activeCategory === 'All' || p.category === activeCategory;
       return matchesSearch && matchesCategory;
     })
@@ -144,135 +92,120 @@ export default function InspirationPage() {
   }, [activeCategory, search]);
 
   return (
-    <div className="bg-white">
+    <div className="min-h-screen flex flex-col bg-hulma-ghost">
       <Header forceDark />
 
-      <section ref={sectionRef} className="pt-28 pb-24 px-6 lg:px-12 bg-white">
-        <div className="max-w-7xl mx-auto">
+      {/* Same width and side padding as the nav bar so the edges line up */}
+      <main ref={sectionRef} className="flex-1 w-full max-w-7xl mx-auto px-4 pt-28 md:pt-32 pb-16 md:pb-24">
+        {/* Title + filters */}
+        <div className={`opacity-0-init ${isVisible ? 'animate-fade-up' : ''}`}>
+          <h1 className="text-2xl md:text-[28px] font-serif font-black text-hulma-brown leading-none mb-5 md:mb-6">
+            Projects
+          </h1>
 
-          {/* Header */}
-          <div
-            className={`mb-16 opacity-0-init ${
-              isVisible ? 'animate-fade-up' : ''
-            }`}
-          >
-            {/* Title */}
-            <h1 className="text-2xl md:text-3xl font-serif font-bold text-hulma-green leading-tight mb-4">
-              Trusted by Industry Leaders
-            </h1>
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-6 pb-4 border-b border-hulma-taupe/40">
+            {/* Category pills */}
+            <div className="flex flex-wrap items-center gap-2">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCategory(cat)}
+                  aria-pressed={activeCategory === cat}
+                  className={`px-4 md:px-5 py-1.5 text-[11px] rounded-full border transition-colors duration-200 cursor-pointer whitespace-nowrap ${
+                    activeCategory === cat
+                      ? 'bg-hulma-taupe/40 border-transparent text-hulma-brown'
+                      : 'bg-transparent border-hulma-taupe/70 text-hulma-brown/80 hover:border-hulma-brown/50 hover:text-hulma-brown'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
 
-            {/* Two-column row: left = subtitle + categories | right = search + sort */}
-            <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-
-              {/* Left: subtitle + category pills */}
-              <div className="flex flex-col gap-3">
-                <p className="text-sm text-hulma-brown/70">
-                  Explore our collection of completed projects and discover the possibilities for your next project.
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  {categories.map((cat, i) => (
-                    <button
-                      key={cat}
-                      onClick={() => setActiveCategory(cat)}
-                      className={`px-3 py-1.5 text-[11px] rounded-full border transition-all duration-300 cursor-pointer whitespace-nowrap opacity-0-init ${
-                        activeCategory === cat
-                          ? 'bg-hulma-green text-white border-hulma-green font-medium'
-                          : 'bg-white text-hulma-brown/60 border-stone-200 hover:border-hulma-brown/40'
-                      } ${isVisible ? 'animate-scale-in' : ''}`}
-                      style={{ animationDelay: `${200 + i * 80}ms` }}
-                    >
-                      {cat}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Right: search bar + sort pills below it */}
-              <div className="flex flex-col gap-2 w-full md:w-96 flex-shrink-0">
-                {/* Search — pill shaped, white */}
-                <div className="relative w-full">
-                  <div className="w-5 h-5 flex items-center justify-center absolute left-4 top-1/2 -translate-y-1/2 text-hulma-brown/40 pointer-events-none">
-                    <i className="ri-search-line text-base" />
-                  </div>
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search projects..."
-                    className="w-full pl-10 pr-10 py-2.5 text-sm bg-white border border-stone-300 rounded-full text-hulma-green placeholder-hulma-brown/40 focus:outline-none focus:border-hulma-brown/50 transition-colors"
-                  />
-                  {search && (
-                    <button
-                      onClick={() => setSearch('')}
-                      className="w-5 h-5 flex items-center justify-center absolute right-4 top-1/2 -translate-y-1/2 text-hulma-brown/40 hover:text-hulma-brown cursor-pointer"
-                    >
-                      <i className="ri-close-line text-base" />
-                    </button>
-                  )}
-                </div>
-
-                {/* Sort pills + project count — directly below search */}
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] text-hulma-brown/40 whitespace-nowrap mr-0.5">Sort by</span>
-                  {(['date', 'alpha'] as const).map((opt) => (
-                    <button
-                      key={opt}
-                      onClick={() => handleSort(opt)}
-                      className={`flex items-center gap-1 px-3 py-1.5 text-[11px] rounded-full border transition-all duration-200 cursor-pointer whitespace-nowrap ${
-                        sortBy === opt
-                          ? 'bg-hulma-green text-white border-hulma-green font-medium'
-                          : 'bg-white text-hulma-brown/55 border-stone-200 hover:border-hulma-brown/40'
-                      }`}
-                    >
-                      {getSortLabel(opt)}
-                      <span className="w-3 h-3 flex items-center justify-center">
-                        <i
-                          className={`text-xs transition-transform duration-200 ${
-                            sortBy === opt && sortDir === 'asc'
-                              ? 'ri-arrow-up-s-line'
-                              : 'ri-arrow-down-s-line'
-                          } ${sortBy === opt ? 'text-white' : 'text-hulma-brown/40'}`}
-                        />
-                      </span>
-                    </button>
-                  ))}
-                  <span className="ml-auto text-xs text-hulma-brown/40 whitespace-nowrap">
-                    {filtered.length} project{filtered.length !== 1 ? 's' : ''}
-                  </span>
-                </div>
-              </div>
+            {/* Search */}
+            <div className="relative w-full md:w-80 lg:w-96 flex-shrink-0">
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search"
+                aria-label="Search projects"
+                className="w-full pl-4 pr-10 py-2 text-xs bg-white/60 border border-hulma-taupe/70 rounded-full text-hulma-brown placeholder-hulma-brown/40 focus:outline-none focus:border-hulma-brown/50 focus:bg-white transition-colors"
+              />
+              {search ? (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 flex items-center justify-center text-hulma-brown/50 hover:text-hulma-brown cursor-pointer"
+                >
+                  <Icon name="x" className="text-sm" />
+                </button>
+              ) : (
+                <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-5 h-5 flex items-center justify-center text-hulma-brown/50">
+                  <Icon name="search" className="text-sm" />
+                </span>
+              )}
             </div>
           </div>
 
-          {/* Grid */}
-          {filtered.length > 0 ? (
-            <div key={filterKey} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {filtered.map((project, index) => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  index={index}
-                  isVisible={isVisible}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className={`flex flex-col items-center justify-center py-24 text-center opacity-0-init ${isVisible ? 'animate-scale-in animate-fade-in' : ''}`}>
-              <div className="w-12 h-12 flex items-center justify-center text-hulma-brown/25 mb-4">
-                <i className="ri-search-line text-4xl" />
-              </div>
-              <p className="text-sm text-hulma-brown/50">No projects found for <strong>"{search}"</strong></p>
-              <button
-                onClick={() => { setSearch(''); setActiveCategory('All'); }}
-                className="mt-3 text-xs text-hulma-green underline cursor-pointer"
-              >
-                Clear filters
-              </button>
-            </div>
-          )}
+          {/* Sort */}
+          <div className="flex items-center justify-end gap-6 pt-3 mb-6 md:mb-8">
+            {(['date', 'alpha'] as const).map((opt) => {
+              const active = sortBy === opt;
+              const up = sortDir === 'asc';
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  onClick={() => handleSort(opt)}
+                  title={active ? getSortLabel(opt) : undefined}
+                  className={`inline-flex items-center gap-1 text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
+                    active ? 'text-hulma-brown' : 'text-hulma-brown/55 hover:text-hulma-brown'
+                  }`}
+                >
+                  {opt === 'date' ? 'Date' : 'Alphabetical'}
+                  {active && <Icon name={up ? 'chevron-up' : 'chevron-down'} className="text-sm" />}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </section>
 
+        {/* Grid */}
+        {filtered.length > 0 ? (
+          <div key={filterKey} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+            {filtered.map((project, index) => (
+              <ProjectCard key={project.id} project={project} index={index} isVisible={isVisible} />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-24 text-center">
+            <div className="w-12 h-12 flex items-center justify-center text-hulma-brown/25 mb-4">
+              <Icon name="search" className="text-4xl" />
+            </div>
+            <p className="text-sm text-hulma-brown/60">
+              No projects found{search ? <> for <strong>&ldquo;{search}&rdquo;</strong></> : null}
+            </p>
+            <button
+              type="button"
+              onClick={() => { setSearch(''); setActiveCategory('All'); }}
+              className="mt-3 text-xs text-hulma-green underline-offset-2 hover:underline cursor-pointer"
+            >
+              Clear filters
+            </button>
+          </div>
+        )}
+
+        <CtaPill
+          title="No project is too big or too small."
+          subtitle="Whether it's a single piece or a whole space, we're here to make your idea happen."
+          className="mt-14 md:mt-20"
+        />
+      </main>
+
+      <BackToTop />
       <Footer />
     </div>
   );

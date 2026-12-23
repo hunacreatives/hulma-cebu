@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { ProductCategory } from '../../../mocks/categories';
+import Icon from '../../../components/Icon';
 
 interface CategoryRowProps {
   category: ProductCategory;
@@ -88,7 +89,7 @@ export default function CategoryRow({ category, index }: CategoryRowProps) {
           >
             Explore
             <span className="w-4 h-4 flex items-center justify-center">
-              <i className="ri-arrow-right-line text-sm"></i>
+              <Icon name="arrow-right" className="text-sm" />
             </span>
           </button>
         </div>

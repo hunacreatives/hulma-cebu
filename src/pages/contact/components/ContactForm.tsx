@@ -1,5 +1,12 @@
 import { useState, useRef } from 'react';
 import { supabase } from '../../../lib/supabase';
+import Icon from '../../../components/Icon';
+
+const GROUP = 'text-[13px] md:text-sm font-semibold text-[#3B3C3C]';
+const LABEL = 'block mb-2 lg:mb-1.5 text-xs md:text-[13px] text-[#3B3C3C]';
+const FIELD_BASE =
+  'w-full px-5 bg-[#F8F8F6] border border-[#E4E2DE] text-[13px] text-[#3B3C3C] placeholder:text-[#BDB9B3] focus:outline-none focus:border-hulma-brown/50 focus:bg-white transition-colors duration-300';
+const FIELD = `${FIELD_BASE} h-11 md:h-12 lg:h-11 rounded-full`;
 
 const projectTypes = [
   'Hospitality',
@@ -32,7 +39,7 @@ export default function ContactForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.firstName || !formData.email || !formData.message) return;
+    if (!formData.firstName || !formData.email || !formData.company || !formData.projectType || !formData.message) return;
 
     setIsSubmitting(true);
     setSubmitStatus('idle');
@@ -65,139 +72,60 @@ export default function ContactForm() {
   };
 
   return (
-    <form
-      ref={formRef}
-      id="contact-form"
-      onSubmit={handleSubmit}
-      className="space-y-6"
-    >
+    <form ref={formRef} id="contact-form" onSubmit={handleSubmit}>
       {/* Honeypot: hidden from people, filled in by spam bots */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
 
-      {/* Step Label */}
-      <div className="flex items-center gap-4 mb-2">
-        <span className="font-serif font-light text-hulma-green" style={{ fontSize: 'clamp(0.95rem, 1.4vw, 1.1rem)' }}>
-          Your Details
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+      <h2 className={GROUP}>Your Details</h2>
+      <div className="mt-4 lg:mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-5 lg:gap-y-3 short:gap-y-2.5">
         <div>
-          <label htmlFor="firstName" className="block text-xs font-medium text-hulma-green mb-1.5">
-            First Name <span className="text-hulma-orange">*</span>
-          </label>
-          <input
-            type="text"
-            id="firstName"
-            name="firstName"
-            value={formData.firstName}
-            onChange={handleChange}
-            required
-            placeholder="Juan"
-            className="w-full px-4 py-3 bg-white/40 backdrop-blur-sm border border-white/60 rounded-lg text-sm text-hulma-green placeholder:text-hulma-brown/40 focus:outline-none focus:border-hulma-orange/60 focus:bg-white/60 transition-all"
-          />
+          <label htmlFor="firstName" className={LABEL}>First Name *</label>
+          <input type="text" id="firstName" name="firstName" value={formData.firstName} onChange={handleChange} required autoComplete="given-name" placeholder="Your First Name" className={FIELD} />
         </div>
         <div>
-          <label htmlFor="lastName" className="block text-xs font-medium text-hulma-green mb-1.5">
-            Last Name
-          </label>
-          <input
-            type="text"
-            id="lastName"
-            name="lastName"
-            value={formData.lastName}
-            onChange={handleChange}
-            placeholder="Dela Cruz"
-            className="w-full px-4 py-3 bg-white/40 backdrop-blur-sm border border-white/60 rounded-lg text-sm text-hulma-green placeholder:text-hulma-brown/40 focus:outline-none focus:border-hulma-orange/60 focus:bg-white/60 transition-all"
-          />
+          <label htmlFor="lastName" className={LABEL}>Last Name</label>
+          <input type="text" id="lastName" name="lastName" value={formData.lastName} onChange={handleChange} autoComplete="family-name" placeholder="Your Last Name" className={FIELD} />
+        </div>
+        <div>
+          <label htmlFor="email" className={LABEL}>Email Address *</label>
+          <input type="email" id="email" name="email" value={formData.email} onChange={handleChange} required autoComplete="email" placeholder="your@email.com" className={FIELD} />
+        </div>
+        <div>
+          <label htmlFor="phone" className={LABEL}>Phone Number</label>
+          <input type="tel" id="phone" name="phone" value={formData.phone} onChange={handleChange} autoComplete="tel" placeholder="+63 912 345 6789" className={FIELD} />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+      <h2 className={`mt-10 lg:mt-6 short:mt-4 ${GROUP}`}>Project Info</h2>
+      <div className="mt-4 lg:mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-5 lg:gap-y-3 short:gap-y-2.5">
         <div>
-          <label htmlFor="email" className="block text-xs font-medium text-hulma-green mb-1.5">
-            Email <span className="text-hulma-orange">*</span>
-          </label>
-          <input
-            type="email"
-            id="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            required
-            placeholder="you@company.com"
-            className="w-full px-4 py-3 bg-white/40 backdrop-blur-sm border border-white/60 rounded-lg text-sm text-hulma-green placeholder:text-hulma-brown/40 focus:outline-none focus:border-hulma-orange/60 focus:bg-white/60 transition-all"
-          />
+          <label htmlFor="company" className={LABEL}>Company / Project Name *</label>
+          <input type="text" id="company" name="company" value={formData.company} onChange={handleChange} required autoComplete="organization" placeholder="Your Company or Project" className={FIELD} />
         </div>
         <div>
-          <label htmlFor="phone" className="block text-xs font-medium text-hulma-green mb-1.5">
-            Phone
-          </label>
-          <input
-            type="tel"
-            id="phone"
-            name="phone"
-            value={formData.phone}
-            onChange={handleChange}
-            placeholder="+63 912 345 6789"
-            className="w-full px-4 py-3 bg-white/40 backdrop-blur-sm border border-white/60 rounded-lg text-sm text-hulma-green placeholder:text-hulma-brown/40 focus:outline-none focus:border-hulma-orange/60 focus:bg-white/60 transition-all"
-          />
+          <label htmlFor="projectType" className={LABEL}>Project Type *</label>
+          <div className="relative">
+            <select
+              id="projectType"
+              name="projectType"
+              value={formData.projectType}
+              onChange={handleChange}
+              required
+              className={`${FIELD} pr-12 appearance-none cursor-pointer ${formData.projectType ? '' : 'text-[#BDB9B3]'}`}
+            >
+              <option value="" disabled>Select Type</option>
+              {projectTypes.map((type) => (
+                <option key={type} value={type} className="text-[#3B3C3C]">{type}</option>
+              ))}
+            </select>
+            <Icon name="chevron-down" className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-[16px] text-[#3B3C3C]" />
+          </div>
         </div>
       </div>
 
-      {/* Step Label */}
-      <div className="flex items-center gap-4 pt-4 mb-2">
-        <span className="font-serif font-light text-hulma-green" style={{ fontSize: 'clamp(0.95rem, 1.4vw, 1.1rem)' }}>
-          Project Info
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        <div>
-          <label htmlFor="company" className="block text-xs font-medium text-hulma-green mb-1.5">
-            Company / Project Name
-          </label>
-          <input
-            type="text"
-            id="company"
-            name="company"
-            value={formData.company}
-            onChange={handleChange}
-            placeholder="Your company or project"
-            className="w-full px-4 py-3 bg-white/40 backdrop-blur-sm border border-white/60 rounded-lg text-sm text-hulma-green placeholder:text-hulma-brown/40 focus:outline-none focus:border-hulma-orange/60 focus:bg-white/60 transition-all"
-          />
-        </div>
-        <div>
-          <label htmlFor="projectType" className="block text-xs font-medium text-hulma-green mb-1.5">
-            Project Type
-          </label>
-          <select
-            id="projectType"
-            name="projectType"
-            value={formData.projectType}
-            onChange={handleChange}
-            className="w-full px-4 py-3 bg-white/40 backdrop-blur-sm border border-white/60 rounded-lg text-sm text-hulma-green focus:outline-none focus:border-hulma-orange/60 focus:bg-white/60 transition-all cursor-pointer appearance-none"
-            style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23766C62\' stroke-width=\'2\'%3E%3Cpath d=\'M6 9l6 6 6-6\'/%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 16px center' }}
-          >
-            <option value="">Select type</option>
-            {projectTypes.map((type) => (
-              <option key={type} value={type}>{type}</option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Step Label */}
-      <div className="flex items-center gap-4 pt-4 mb-2">
-        <span className="font-serif font-light text-hulma-green" style={{ fontSize: 'clamp(0.95rem, 1.4vw, 1.1rem)' }}>
-          Your Message
-        </span>
-      </div>
-
-      <div>
-        <label htmlFor="message" className="block text-xs font-medium text-hulma-green mb-1.5">
-          Message <span className="text-hulma-orange">*</span>
-        </label>
+      <h2 className={`mt-10 lg:mt-6 short:mt-4 shorter:hidden ${GROUP}`}>Your Message</h2>
+      <div className="mt-4 lg:mt-3 shorter:mt-2.5">
+        <label htmlFor="message" className={LABEL}>Message *</label>
         <textarea
           id="message"
           name="message"
@@ -205,26 +133,20 @@ export default function ContactForm() {
           onChange={handleChange}
           required
           maxLength={500}
-          rows={5}
-          placeholder="Tell us about your project, preferred materials, timeline, and any specific requirements..."
-          className="w-full px-4 py-3 bg-white/40 backdrop-blur-sm border border-white/60 rounded-lg text-sm text-hulma-green placeholder:text-hulma-brown/40 focus:outline-none focus:border-hulma-orange/60 focus:bg-white/60 transition-all resize-none"
+          rows={3}
+          placeholder="Tell us about your project, preferred materials, timeline, and any specific requirements"
+          className={`${FIELD_BASE} py-3.5 short:h-[76px] shorter:h-[64px] rounded-[22px] resize-none`}
         />
-        <p className="text-right text-[11px] text-hulma-brown/50 mt-1">
-          {formData.message.length}/500
-        </p>
       </div>
 
-      {/* Submit */}
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full py-4 bg-hulma-green text-white rounded-full text-sm font-medium hover:bg-hulma-brown transition-all whitespace-nowrap cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        className="mt-5 lg:mt-4 w-full h-12 rounded-full bg-[#3D3E40] text-white text-[13px] md:text-sm font-medium transition-colors duration-300 hover:bg-hulma-brown cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
       >
         {isSubmitting ? (
           <>
-            <span className="w-4 h-4 flex items-center justify-center animate-spin">
-              <i className="ri-loader-4-line text-sm"></i>
-            </span>
+            <Icon name="loader" className="text-sm animate-spin" />
             Sending...
           </>
         ) : (
@@ -232,20 +154,15 @@ export default function ContactForm() {
         )}
       </button>
 
-      {/* Status Messages */}
       {submitStatus === 'success' && (
-        <div className="flex items-center gap-3 px-5 py-4 rounded-xl bg-green-50/80 backdrop-blur-sm border border-green-200/60">
-          <span className="w-5 h-5 flex items-center justify-center text-green-600">
-            <i className="ri-check-line text-lg"></i>
-          </span>
+        <div role="status" className="mt-4 flex items-center gap-3 px-5 py-4 rounded-2xl bg-green-50 border border-green-200/70">
+          <Icon name="check" className="text-lg text-green-600 flex-shrink-0" />
           <p className="text-sm text-green-700">Thank you! We&apos;ll get back to you within 24 hours.</p>
         </div>
       )}
       {submitStatus === 'error' && (
-        <div className="flex items-center gap-3 px-5 py-4 rounded-xl bg-red-50/80 backdrop-blur-sm border border-red-200/60">
-          <span className="w-5 h-5 flex items-center justify-center text-red-600">
-            <i className="ri-error-warning-line text-lg"></i>
-          </span>
+        <div role="alert" className="mt-4 flex items-center gap-3 px-5 py-4 rounded-2xl bg-red-50 border border-red-200/70">
+          <Icon name="alert" className="text-lg text-red-600 flex-shrink-0" />
           <p className="text-sm text-red-700">Something went wrong. Please try again or email us directly.</p>
         </div>
       )}

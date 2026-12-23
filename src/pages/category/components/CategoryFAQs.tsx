@@ -1,6 +1,7 @@
 
 import { useState } from 'react';
 import type { CategoryFAQ } from '../../../mocks/categories';
+import Icon from '../../../components/Icon';
 
 interface CategoryFAQsProps {
   faqs: CategoryFAQ[];
@@ -37,7 +38,7 @@ export default function CategoryFAQs({ faqs }: CategoryFAQsProps) {
                   className="w-6 h-6 flex-shrink-0 flex items-center justify-center text-hulma-brown transition-transform duration-300"
                   style={{ transform: openIndex === index ? 'rotate(45deg)' : 'rotate(0deg)' }}
                 >
-                  <i className="ri-add-line text-lg"></i>
+                  <Icon name="plus" className="text-lg" />
                 </span>
               </button>
 

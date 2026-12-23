@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { projects } from '../../../mocks/projects';
+import Icon from '../../../components/Icon';
 
 const row1 = projects.slice(0, 3);
 const row2 = projects.slice(3, 6);
@@ -24,18 +25,18 @@ function StyleOneCard({
         e.preventDefault();
         navigate(`/project/${project.slug}`);
       }}
-      className={`group relative flex flex-col overflow-hidden rounded-2xl cursor-pointer transition-all duration-700 ${
+      className={`group relative flex flex-col rounded-2xl cursor-pointer transition-all duration-700 ${
         isVisible ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-12'
       }`}
       style={{ transitionDelay: `${index * 120}ms` }}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <div className="relative w-full h-72 overflow-hidden rounded-2xl">
+      <div className="pop [--pop:1.03] relative w-full h-72 overflow-hidden rounded-2xl">
         <img
           src={project.image}
           alt={project.name}
-          className="w-full h-full object-cover object-top grayscale group-hover:grayscale-0 transition-all duration-700 group-hover:scale-105"
+          className="w-full h-full object-cover object-top grayscale group-hover:grayscale-0 transition-[filter] duration-700"
         />
         {/* Gradient overlay with wipe effect */}
         <div className={`absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-black/10 rounded-2xl transition-all duration-500 ${
@@ -92,18 +93,18 @@ function StyleTwoCard({
         e.preventDefault();
         navigate(`/project/${project.slug}`);
       }}
-      className={`group relative flex flex-col overflow-hidden rounded-2xl cursor-pointer transition-all duration-700 ${
+      className={`group relative flex flex-col rounded-2xl cursor-pointer transition-all duration-700 ${
         isVisible ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-12'
       }`}
       style={{ transitionDelay: `${(index + 3) * 120}ms` }}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <div className="relative w-full h-72 overflow-hidden rounded-2xl">
+      <div className="pop [--pop:1.03] relative w-full h-72 overflow-hidden rounded-2xl">
         <img
           src={project.image}
           alt={project.name}
-          className="w-full h-full object-cover object-top grayscale group-hover:grayscale-0 transition-all duration-700 group-hover:scale-105"
+          className="w-full h-full object-cover object-top grayscale group-hover:grayscale-0 transition-[filter] duration-700"
         />
         {/* Darker overlay with wipe effect */}
         <div className={`absolute inset-0 bg-gradient-to-t from-black/75 via-black/40 to-black/25 rounded-2xl transition-all duration-500 ${
@@ -213,17 +214,17 @@ export default function TrustedLeaders() {
           >
             <button
               onClick={handlePrev}
-              className="w-11 h-11 flex items-center justify-center rounded-full border border-hulma-taupe/60 text-hulma-brown hover:bg-hulma-ghost hover:border-hulma-green transition-all cursor-pointer"
+              className="w-11 h-11 flex items-center justify-center rounded-full border border-hulma-taupe/60 text-hulma-brown hover:bg-hulma-ghost hover:border-hulma-green transition-all cursor-pointer press"
               aria-label="Previous"
             >
-              <i className="ri-arrow-left-line text-lg"></i>
+              <Icon name="arrow-left" className="text-lg" />
             </button>
             <button
               onClick={handleNext}
-              className="w-11 h-11 flex items-center justify-center rounded-full bg-hulma-green text-white hover:bg-hulma-green/90 transition-all cursor-pointer"
+              className="w-11 h-11 flex items-center justify-center rounded-full bg-hulma-green text-white hover:bg-hulma-green/90 transition-all cursor-pointer press"
               aria-label="Next"
             >
-              <i className="ri-arrow-right-line text-lg"></i>
+              <Icon name="arrow-right" className="text-lg" />
             </button>
           </div>
         </div>
@@ -260,7 +261,7 @@ export default function TrustedLeaders() {
         >
           <button
             onClick={() => navigate('/projects')}
-            className="px-6 py-2.5 rounded-full border border-hulma-taupe text-hulma-brown text-xs font-sans tracking-wide hover:bg-hulma-taupe/20 transition-all whitespace-nowrap cursor-pointer"
+            className="px-6 py-2.5 rounded-full border border-hulma-taupe text-hulma-brown text-xs font-sans tracking-wide hover:bg-hulma-taupe/20 transition-all whitespace-nowrap cursor-pointer press"
           >
             VIEW MORE PROJECTS
           </button>

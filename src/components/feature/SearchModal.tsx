@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useProjects } from '../../lib/cms';
+import Icon, { type IconName } from '../Icon';
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -16,22 +17,28 @@ interface SearchResult {
 }
 
 const productSuggestions: SearchResult[] = [
-  { name: 'Natural Stone Look', type: 'Material Look', subtext: 'Products', path: '/coming-soon', icon: 'ri-stone-line' },
-  { name: 'Terrazzo Look', type: 'Material Look', subtext: 'Products', path: '/coming-soon', icon: 'ri-stone-line' },
-  { name: 'Organic', type: 'Material Look', subtext: 'Products', path: '/coming-soon', icon: 'ri-leaf-line' },
-  { name: 'Hybrid', type: 'Material Look', subtext: 'Products', path: '/coming-soon', icon: 'ri-merge-cells-horizontal' },
-  { name: 'Earth Series', type: 'Series', subtext: 'Products', path: '/coming-soon', icon: 'ri-earth-line' },
-  { name: 'Ocean Series', type: 'Series', subtext: 'Products', path: '/coming-soon', icon: 'ri-water-flash-line' },
-  { name: 'Marble Series', type: 'Series', subtext: 'Products', path: '/coming-soon', icon: 'ri-stone-line' },
-  { name: 'Volcanic Series', type: 'Series', subtext: 'Products', path: '/coming-soon', icon: 'ri-fire-line' },
-  { name: 'Beige', type: 'Color', subtext: 'Products', path: '/coming-soon', icon: 'ri-palette-line' },
-  { name: 'Grey', type: 'Color', subtext: 'Products', path: '/coming-soon', icon: 'ri-palette-line' },
-  { name: 'White', type: 'Color', subtext: 'Products', path: '/coming-soon', icon: 'ri-palette-line' },
-  { name: 'Black', type: 'Color', subtext: 'Products', path: '/coming-soon', icon: 'ri-palette-line' },
-  { name: 'Green', type: 'Color', subtext: 'Products', path: '/coming-soon', icon: 'ri-palette-line' },
-  { name: 'Brown', type: 'Color', subtext: 'Products', path: '/coming-soon', icon: 'ri-palette-line' },
+  { name: 'Natural Stone Look', type: 'Material Look', subtext: 'Products', path: '/coming-soon', icon: 'mountain' },
+  { name: 'Terrazzo Look', type: 'Material Look', subtext: 'Products', path: '/coming-soon', icon: 'mountain' },
+  { name: 'Organic', type: 'Material Look', subtext: 'Products', path: '/coming-soon', icon: 'leaf' },
+  { name: 'Hybrid', type: 'Material Look', subtext: 'Products', path: '/coming-soon', icon: 'blend' },
+  { name: 'Earth Series', type: 'Series', subtext: 'Products', path: '/coming-soon', icon: 'globe' },
+  { name: 'Ocean Series', type: 'Series', subtext: 'Products', path: '/coming-soon', icon: 'waves' },
+  { name: 'Marble Series', type: 'Series', subtext: 'Products', path: '/coming-soon', icon: 'mountain' },
+  { name: 'Volcanic Series', type: 'Series', subtext: 'Products', path: '/coming-soon', icon: 'flame' },
+  { name: 'Beige', type: 'Color', subtext: 'Products', path: '/coming-soon', icon: 'palette' },
+  { name: 'Grey', type: 'Color', subtext: 'Products', path: '/coming-soon', icon: 'palette' },
+  { name: 'White', type: 'Color', subtext: 'Products', path: '/coming-soon', icon: 'palette' },
+  { name: 'Black', type: 'Color', subtext: 'Products', path: '/coming-soon', icon: 'palette' },
+  { name: 'Green', type: 'Color', subtext: 'Products', path: '/coming-soon', icon: 'palette' },
+  { name: 'Brown', type: 'Color', subtext: 'Products', path: '/coming-soon', icon: 'palette' },
 ];
 
+
+const pageSuggestions: SearchResult[] = [
+  { name: 'About Us', type: 'Page', subtext: 'Our story, founder and principles', path: '/about', icon: 'users' },
+  { name: 'About Fiberglass', type: 'Page', subtext: 'Benefits, material comparison and what we make', path: '/fiberglass', icon: 'layers' },
+  { name: 'FAQs', type: 'Page', subtext: 'Custom orders, finishes, pricing, delivery and care', path: '/faqs', icon: 'question' },
+];
 
 const quickSearches = ['Natural Stone', 'Terrazzo', 'Organic', 'Hospitality', 'Retail', 'Entertainment'];
 
@@ -42,13 +49,14 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const navigate = useNavigate();
   const { projects } = useProjects();
   const allSuggestions: SearchResult[] = [
+    ...pageSuggestions,
     ...productSuggestions,
     ...projects.map((p) => ({
       name: p.name,
       type: p.category,
       subtext: p.location,
       path: `/project/${p.slug}`,
-      icon: 'ri-building-line',
+      icon: 'building',
     })),
   ];
 
@@ -101,8 +109,8 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
 
   if (!isOpen) return null;
 
-  const productResults = filteredResults.filter((r) => r.icon !== 'ri-building-line');
-  const projectResults = filteredResults.filter((r) => r.icon === 'ri-building-line');
+  const productResults = filteredResults.filter((r) => r.icon !== 'building');
+  const projectResults = filteredResults.filter((r) => r.icon === 'building');
 
   return (
     <div className="fixed inset-0 z-[100] flex items-start justify-center pt-20 px-4">
@@ -117,7 +125,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
         {/* Search Input */}
         <div className="flex items-center gap-4 px-6 py-5 border-b border-stone-100">
           <span className="w-5 h-5 flex items-center justify-center text-hulma-brown/50">
-            <i className="ri-search-line text-xl"></i>
+            <Icon name="search" className="text-xl" />
           </span>
           <input
             ref={inputRef}
@@ -132,7 +140,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
             className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-stone-100 transition-colors cursor-pointer"
             aria-label="Close search"
           >
-            <i className="ri-close-line text-xl text-hulma-brown/50"></i>
+            <Icon name="x" className="text-xl text-hulma-brown/50" />
           </button>
         </div>
 
@@ -172,7 +180,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                     >
                       <div className="flex items-center gap-3">
                         <span className="w-8 h-8 flex items-center justify-center rounded-lg bg-stone-100 group-hover:bg-hulma-orange/10 transition-colors flex-shrink-0">
-                          <i className={`${item.icon} text-sm text-hulma-brown/60 group-hover:text-hulma-orange`}></i>
+                          <Icon name={item.icon as IconName} className="text-sm text-hulma-brown/60 group-hover:text-hulma-orange" />
                         </span>
                         <div className="text-left">
                           <p className="text-sm font-medium text-hulma-green group-hover:text-hulma-orange transition-colors">
@@ -182,7 +190,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                         </div>
                       </div>
                       <span className="w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
-                        <i className="ri-arrow-right-line text-sm text-hulma-brown/50"></i>
+                        <Icon name="arrow-right" className="text-sm text-hulma-brown/50" />
                       </span>
                     </button>
                   ))}
@@ -203,7 +211,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                     >
                       <div className="flex items-center gap-3">
                         <span className="w-8 h-8 flex items-center justify-center rounded-lg bg-stone-100 group-hover:bg-hulma-orange/10 transition-colors flex-shrink-0">
-                          <i className="ri-building-line text-sm text-hulma-brown/60 group-hover:text-hulma-orange"></i>
+                          <Icon name="building" className="text-sm text-hulma-brown/60 group-hover:text-hulma-orange" />
                         </span>
                         <div className="text-left">
                           <p className="text-sm font-medium text-hulma-green group-hover:text-hulma-orange transition-colors">
@@ -213,7 +221,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                         </div>
                       </div>
                       <span className="w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
-                        <i className="ri-arrow-right-line text-sm text-hulma-brown/50"></i>
+                        <Icon name="arrow-right" className="text-sm text-hulma-brown/50" />
                       </span>
                     </button>
                   ))}
@@ -223,7 +231,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
           ) : (
             <div className="py-16 px-6 text-center">
               <span className="w-14 h-14 mx-auto flex items-center justify-center rounded-full bg-stone-100 mb-4">
-                <i className="ri-search-line text-2xl text-hulma-brown/30"></i>
+                <Icon name="search" className="text-2xl text-hulma-brown/30" />
               </span>
               <p className="text-sm text-hulma-brown/60">No results for &ldquo;{searchQuery}&rdquo;</p>
               <p className="text-xs text-hulma-brown/40 mt-1">Try a different keyword</p>

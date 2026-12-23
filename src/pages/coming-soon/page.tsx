@@ -25,83 +25,77 @@ export default function ComingSoonPage() {
     return () => clearTimeout(timer);
   }, []);
 
+  const reveal = isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8';
+
   return (
     <div className="min-h-screen flex flex-col bg-hulma-ghost">
       <Header forceDark />
 
-      <main className="flex-1 flex flex-col lg:flex-row">
-        {/* Left — Image Panel */}
-        <div className="hidden lg:block lg:w-1/2 relative overflow-hidden">
-          <img
-            src="/images/site/coming-soon-left-panel-v2.webp"
-            alt="HULMA material texture"
-            className="absolute inset-0 w-full h-full object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/30 via-black/10 to-transparent" />
-          {/* Vertical label */}
-          <div className="absolute bottom-10 left-8 flex items-end gap-3">
-            <span className="block w-px h-12 bg-white/40" />
-            <p className="text-[11px] tracking-[0.25em] uppercase text-white/60 font-light">
-              Fiberglass Architectural Materials
-            </p>
-          </div>
-        </div>
-
-        {/* Right — Content Panel */}
-        <div className="flex-1 flex items-center justify-center px-8 py-32 lg:py-0 relative overflow-hidden">
-          {/* Subtle background texture */}
-          <div className="absolute top-0 right-0 w-80 h-80 rounded-full bg-hulma-taupe/8 blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 left-0 w-64 h-64 rounded-full bg-hulma-brown/5 blur-3xl pointer-events-none" />
-
+      {/* Same width and side padding as the nav bar so the edges line up */}
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 pt-28 md:pt-32 pb-16 md:pb-24">
+        <div className="grid lg:grid-cols-2 gap-8 lg:gap-16 items-center">
+          {/* Photo card */}
           <div
-            className={`relative z-10 max-w-md w-full transition-all duration-1000 ${
-              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-            }`}
+            className={`relative w-full aspect-[4/3] lg:aspect-square rounded-[24px] md:rounded-[32px] overflow-hidden bg-hulma-taupe/20 transition-all duration-1000 ${reveal}`}
           >
-            {/* Eyebrow */}
-            <div className="flex items-center gap-3 mb-8">
-              <span className="block w-8 h-px bg-hulma-brown/30" />
-              <span className="text-[10px] tracking-[0.3em] uppercase text-hulma-brown/50 font-medium">
-                Something is taking shape
-              </span>
-            </div>
+            <img
+              src="/images/9bcb8ecbc7371b9a0570cc7d81344810.webp"
+              alt="Fiberglass material samples in stone, terracotta and limestone finishes"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/35 to-transparent" />
+            <span className="absolute left-4 bottom-4 md:left-6 md:bottom-6 px-4 md:px-5 py-1.5 rounded-full border border-white/40 bg-white/15 backdrop-blur-md text-white text-[11px] md:text-xs tracking-wide">
+              Fiberglass Architectural Materials
+            </span>
+          </div>
 
-            {/* Heading */}
-            <h2 className="font-serif font-light text-hulma-green leading-tight mb-6" style={{ fontSize: '2.4rem' }}>
-              Our catalog is<br />
-              <em className="not-italic text-hulma-orange">being crafted.</em>
-            </h2>
+          {/* Text */}
+          <div
+            className={`text-center lg:text-left transition-all duration-1000 ${reveal}`}
+            style={{ transitionDelay: '150ms' }}
+          >
+            <span className="inline-block px-4 py-1.5 mb-6 md:mb-8 rounded-full bg-hulma-taupe/30 text-hulma-brown text-[10px] md:text-[11px] tracking-wide">
+              Coming Soon
+            </span>
 
-            {/* Body */}
-            <p className="text-sm text-hulma-brown/70 leading-relaxed mb-3 max-w-sm">
-              Every surface tells a story. We&apos;re curating our full range of fiberglass architectural materials — each one designed to transform the spaces you build.
+            <h1 className="text-[22px] sm:text-2xl md:text-3xl lg:text-[32px] xl:text-[40px] font-serif font-black text-hulma-brown leading-[1.1] mb-4 md:mb-5 whitespace-nowrap">
+              Our Catalog Is Being Crafted
+            </h1>
+
+            <p className="max-w-md lg:max-w-[560px] mx-auto lg:mx-0 text-[13px] md:text-sm text-hulma-brown leading-relaxed mb-3 text-balance">
+              Every surface tells a story. We&apos;re curating our full range of fiberglass architectural
+              materials, each one designed to transform the spaces you build.
             </p>
-            <p className="text-xs text-hulma-brown/45 leading-relaxed mb-10 max-w-sm">
-              While we prepare, we&apos;re happy to walk you through what&apos;s available — or discuss your next project in person.
+            <p className="max-w-md xl:max-w-none xl:whitespace-nowrap mx-auto lg:mx-0 text-xs md:text-[13px] xl:text-xs text-hulma-brown/70 leading-relaxed mb-8 md:mb-10 text-balance">
+              While we prepare, we&apos;re happy to walk you through what&apos;s available or talk about your
+              next project.
             </p>
 
-            {/* CTAs */}
-            <div className="flex flex-col sm:flex-row items-start gap-3 mb-12">
+            <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
               <Link
                 to="/contact"
-                className="px-6 py-3 bg-hulma-green text-white rounded-full text-xs font-medium hover:bg-hulma-brown transition-all whitespace-nowrap cursor-pointer tracking-wide"
+                className="px-6 py-2.5 bg-hulma-green text-white rounded-full text-[11px] md:text-xs font-medium hover:bg-hulma-brown transition-colors whitespace-nowrap cursor-pointer tracking-wide"
               >
-                Start a Conversation
+                Contact Us
               </Link>
               <Link
                 to="/book-presentation"
-                className="px-6 py-3 bg-transparent border border-hulma-green/20 text-hulma-green rounded-full text-xs font-medium hover:bg-hulma-green/5 transition-all whitespace-nowrap cursor-pointer tracking-wide"
+                className="group inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-hulma-taupe/30 text-hulma-brown text-[11px] md:text-xs whitespace-nowrap hover:bg-hulma-brown hover:text-white transition-colors cursor-pointer"
               >
                 Book a Presentation
+                <svg
+                  viewBox="0 0 16 16"
+                  className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 3.5 10.5 8 6 12.5" />
+                </svg>
               </Link>
-            </div>
-
-            {/* Divider + tagline */}
-            <div className="flex items-center gap-4">
-              <span className="block flex-1 h-px bg-hulma-brown/10 max-w-[60px]" />
-              <p className="text-[10px] tracking-[0.25em] uppercase text-hulma-brown/35 font-light">
-                Your Vision, Our Craft
-              </p>
             </div>
           </div>
         </div>

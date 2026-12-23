@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import Icon from '../../../components/Icon';
 
 interface GalleryImage {
   src: string;
@@ -270,7 +271,7 @@ export default function PhotoGallery({ images, projectName }: PhotoGalleryProps)
             onClick={closeLightbox}
             className="absolute top-6 right-6 w-10 h-10 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition-colors cursor-pointer z-10"
           >
-            <i className="ri-close-line text-white text-xl"></i>
+            <Icon name="x" className="text-white text-xl" />
           </button>
 
           <div className="absolute top-6 left-6 text-white/60 text-sm font-sans z-10">
@@ -282,7 +283,7 @@ export default function PhotoGallery({ images, projectName }: PhotoGalleryProps)
               onClick={(e) => { e.stopPropagation(); goPrev(); }}
               className="absolute left-4 md:left-8 w-12 h-12 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition-colors cursor-pointer z-10"
             >
-              <i className="ri-arrow-left-s-line text-white text-2xl"></i>
+              <Icon name="chevron-left" className="text-white text-2xl" />
             </button>
           )}
 
@@ -307,7 +308,7 @@ export default function PhotoGallery({ images, projectName }: PhotoGalleryProps)
               onClick={(e) => { e.stopPropagation(); goNext(); }}
               className="absolute right-4 md:right-8 w-12 h-12 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition-colors cursor-pointer z-10"
             >
-              <i className="ri-arrow-right-s-line text-white text-2xl"></i>
+              <Icon name="chevron-right" className="text-white text-2xl" />
             </button>
           )}
 

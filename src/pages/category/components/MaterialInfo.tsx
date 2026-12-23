@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import Icon from '../../../components/Icon';
 
 interface MaterialInfoProps {
   name: string;
@@ -60,7 +61,7 @@ export default function MaterialInfo({
                     transform: openSection === 'about' ? 'rotate(180deg)' : 'rotate(0deg)',
                   }}
                 >
-                  <i className="ri-arrow-down-s-line text-lg"></i>
+                  <Icon name="chevron-down" className="text-lg" />
                 </span>
               </button>
               <div
@@ -88,7 +89,7 @@ export default function MaterialInfo({
                       openSection === 'specification' ? 'rotate(180deg)' : 'rotate(0deg)',
                   }}
                 >
-                  <i className="ri-arrow-down-s-line text-lg"></i>
+                  <Icon name="chevron-down" className="text-lg" />
                 </span>
               </button>
               <div

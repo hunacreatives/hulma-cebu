@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useSEO } from '../../utils/seo';
 import Header from '../home/components/Header';
 import Footer from '../home/components/Footer';
-import ContactHero from './components/ContactHero';
 import ContactSection from './components/ContactSection';
 import ContactCTA from './components/ContactCTA';
 
@@ -44,14 +43,16 @@ export default function ContactPage() {
   }, []);
 
   return (
-    <div className={`transition-opacity duration-1000 ${isVisible ? 'opacity-100' : 'opacity-0'}`}>
+    <div className={`bg-white transition-opacity duration-1000 ${isVisible ? 'opacity-100' : 'opacity-0'}`}>
       <Header forceDark={true} />
       <main>
-        <ContactHero />
         <ContactSection />
         <ContactCTA />
       </main>
-      <Footer />
+      {/* The footer tucks up into the closing section's bottom padding, so its rounded top corners sit on white. */}
+      <div className="relative z-10 -mt-16 md:-mt-[120px]">
+        <Footer />
+      </div>
     </div>
   );
 }

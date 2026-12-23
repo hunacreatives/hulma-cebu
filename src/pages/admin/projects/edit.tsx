@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../../../lib/supabase';
-import { refreshContent, type GalleryImage, type ProjectRow } from '../../../lib/cms';
+import { highlightsFor, refreshContent, type GalleryImage, type ProjectHighlight, type ProjectRow } from '../../../lib/cms';
+import { HIGHLIGHT_ICONS } from '../../../mocks/projectHighlights';
 import AdminLayout from '../AdminLayout';
 import ImageUpload, { uploadImage } from '../ImageUpload';
 import { Btn, Field, FormSection, Select, TextArea, TextInput, Toggle, card } from '../ui';
+import Icon from '../../../components/Icon';
 
 type Draft = Omit<ProjectRow, 'id' | 'created_at' | 'updated_at'>;
 
@@ -23,6 +25,7 @@ const EMPTY: Draft = {
   cover_alt: '',
   cover_position: '',
   gallery: [],
+  highlights: [],
   featured: false,
   dark_header: false,
   sort_order: 0,
@@ -90,7 +93,13 @@ export default function ProjectEditor() {
         delete row.id;
         delete row.created_at;
         delete row.updated_at;
-        const loaded = { ...EMPTY, ...row, gallery: row.gallery ?? [] } as Draft;
+        const loaded = {
+          ...EMPTY,
+          ...row,
+          gallery: row.gallery ?? [],
+          // Start from the built-in highlights until the team has edited them.
+          highlights: highlightsFor(row.slug ?? '', row.highlights),
+        } as Draft;
         setDraft(loaded);
         setSaved(loaded);
       });
@@ -103,6 +112,19 @@ export default function ProjectEditor() {
     setDraft((d) => ({ ...d, name, slug: slugTouched ? d.slug : slugify(name) }));
 
   const setGallery = (fn: (g: GalleryImage[]) => GalleryImage[]) => setDraft((d) => ({ ...d, gallery: fn(d.gallery ?? []) }));
+
+  const setHighlights = (fn: (h: ProjectHighlight[]) => ProjectHighlight[]) =>
+    setDraft((d) => ({ ...d, highlights: fn(d.highlights ?? []) }));
+  const editHighlight = (i: number, patch: Partial<ProjectHighlight>) =>
+    setHighlights((h) => h.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const moveHighlight = (i: number, dir: -1 | 1) =>
+    setHighlights((h) => {
+      const j = i + dir;
+      if (j < 0 || j >= h.length) return h;
+      const next = [...h];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
 
   const addPhotos = async (files: FileList) => {
     setError(null);
@@ -147,9 +169,30 @@ export default function ProjectEditor() {
       name: draft.name.trim(),
       old_slugs: Array.from(oldSlugs),
       gallery: (draft.gallery ?? []).filter((g) => g.src),
+      highlights: (draft.highlights ?? [])
+        .map((h) => ({ ...h, title: h.title.trim(), text: h.text.trim() }))
+        .filter((h) => h.title),
     };
 
     setSaving(true);
+    // Until project-highlights.sql has been run, the database has no highlights
+    // column: save everything else rather than fail.
+    let highlightsSkipped = false;
+    const write = async (data: typeof row & { sort_order?: number }) => {
+      const send = (d: Partial<typeof data>) =>
+        isNew
+          ? supabase.from('site_projects').insert(d).select('id').single()
+          : supabase.from('site_projects').update(d).eq('id', id).select('id').single();
+      const first = await send(data);
+      if (first.error && /highlights/i.test(first.error.message)) {
+        highlightsSkipped = true;
+        const rest: Partial<typeof data> = { ...data };
+        delete rest.highlights;
+        return send(rest);
+      }
+      return first;
+    };
+
     let res;
     if (isNew) {
       const { data: last } = await supabase
@@ -158,16 +201,12 @@ export default function ProjectEditor() {
         .order('sort_order', { ascending: false })
         .limit(1)
         .maybeSingle();
-      res = await supabase
-        .from('site_projects')
-        .insert({ ...row, sort_order: (last?.sort_order ?? 0) + 10 })
-        .select('id')
-        .single();
+      res = await write({ ...row, sort_order: (last?.sort_order ?? 0) + 10 });
       // A project added by hand means the admin list is now the source of truth.
       const { data: cms } = await supabase.from('site_settings').select('value').eq('key', 'cms').maybeSingle();
       await supabase.from('site_settings').upsert({ key: 'cms', value: { ...(cms?.value ?? {}), projectsSeeded: true } });
     } else {
-      res = await supabase.from('site_projects').update(row).eq('id', id).select('id').single();
+      res = await write(row);
     }
     setSaving(false);
 
@@ -182,7 +221,11 @@ export default function ProjectEditor() {
     setDraft(row);
     setSaved(row);
     setSlugTouched(true);
-    setNotice('Saved. The website is updated.');
+    setNotice(
+      highlightsSkipped
+        ? 'Saved, except the material highlights: the database needs a one-time update for those first.'
+        : 'Saved. The website is updated.',
+    );
     if (isNew) navigate(`/admin/projects/${res.data.id}`, { replace: true });
   };
 
@@ -279,6 +322,80 @@ export default function ProjectEditor() {
             </div>
 
             <div className={`${card} space-y-4 p-5`}>
+              <FormSection
+                title="Material highlights"
+                hint="What this project’s pieces do well, shown on its page. Four reads best; add more if the project has them."
+              >
+                {(draft.highlights ?? []).map((h, i, all) => (
+                  <div key={i} className="flex items-start gap-2 rounded-xl border border-gray-200 bg-white p-3">
+                    <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-600">
+                      <Icon name={HIGHLIGHT_ICONS.find((x) => x.icon === h.icon)?.icon ?? 'sparkles'} />
+                    </span>
+                    <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[170px_1fr]">
+                      <Select value={h.icon} onChange={(e) => editHighlight(i, { icon: e.target.value })} aria-label="Icon">
+                        {HIGHLIGHT_ICONS.map((x) => (
+                          <option key={x.icon} value={x.icon}>
+                            {x.label}
+                          </option>
+                        ))}
+                      </Select>
+                      <TextInput
+                        value={h.title}
+                        onChange={(e) => editHighlight(i, { title: e.target.value })}
+                        placeholder="Title, e.g. Stone Texture"
+                        aria-label="Title"
+                      />
+                      <TextInput
+                        className="sm:col-span-2"
+                        value={h.text}
+                        onChange={(e) => editHighlight(i, { text: e.target.value })}
+                        placeholder="One short line, e.g. Molded with a stone texture for a classic facade"
+                        aria-label="Short description"
+                      />
+                    </div>
+                    <div className="flex shrink-0 flex-col gap-1">
+                      <button
+                        type="button"
+                        onClick={() => moveHighlight(i, -1)}
+                        disabled={i === 0}
+                        className="flex h-7 w-7 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 disabled:opacity-30"
+                        aria-label="Move up"
+                      >
+                        <Icon name="chevron-up" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveHighlight(i, 1)}
+                        disabled={i === all.length - 1}
+                        className="flex h-7 w-7 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 disabled:opacity-30"
+                        aria-label="Move down"
+                      >
+                        <Icon name="chevron-down" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setHighlights((list) => list.filter((_, j) => j !== i))}
+                        className="flex h-7 w-7 items-center justify-center rounded-full text-gray-500 hover:bg-red-50 hover:text-red-600"
+                        aria-label="Remove highlight"
+                      >
+                        <Icon name="x" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                {(draft.highlights ?? []).length < 8 && (
+                  <button
+                    type="button"
+                    onClick={() => setHighlights((list) => [...list, { icon: 'sparkles', title: '', text: '' }])}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-gray-200 bg-gray-50 py-3 text-[13px] font-medium text-gray-500 hover:border-gray-300"
+                  >
+                    <Icon name="plus" /> Add highlight
+                  </button>
+                )}
+              </FormSection>
+            </div>
+
+            <div className={`${card} space-y-4 p-5`}>
               <FormSection title="Photo gallery" hint="Shown on the project page. Drag photos in or pick several at once.">
                 <div className="grid gap-3 sm:grid-cols-2">
                   {(draft.gallery ?? []).map((img, i) => (
@@ -293,7 +410,7 @@ export default function ProjectEditor() {
                             className="flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75 disabled:opacity-30"
                             aria-label="Move earlier"
                           >
-                            <i className="ri-arrow-left-s-line" />
+                            <Icon name="chevron-left" />
                           </button>
                           <button
                             type="button"
@@ -302,7 +419,7 @@ export default function ProjectEditor() {
                             className="flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75 disabled:opacity-30"
                             aria-label="Move later"
                           >
-                            <i className="ri-arrow-right-s-line" />
+                            <Icon name="chevron-right" />
                           </button>
                           <button
                             type="button"
@@ -310,7 +427,7 @@ export default function ProjectEditor() {
                             className="flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white hover:bg-red-600"
                             aria-label="Remove photo"
                           >
-                            <i className="ri-close-line" />
+                            <Icon name="x" />
                           </button>
                         </div>
                       </div>
@@ -340,7 +457,7 @@ export default function ProjectEditor() {
                     }}
                     className="flex aspect-[16/10] flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-gray-200 bg-gray-50 text-gray-400 hover:border-gray-300"
                   >
-                    <i className={uploading ? 'ri-loader-4-line animate-spin text-xl' : 'ri-image-add-line text-xl'} />
+                    <Icon name={uploading ? 'loader' : 'image-plus'} className={`text-xl ${uploading ? 'animate-spin' : ''}`} />
                     <span className="text-[13px] font-medium">
                       {uploading ? `Uploading ${uploading}…` : 'Add photos'}
                     </span>

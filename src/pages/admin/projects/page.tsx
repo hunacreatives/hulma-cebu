@@ -4,6 +4,7 @@ import { supabase } from '../../../lib/supabase';
 import { BUILT_IN_PROJECTS, projectToRow, refreshContent, type ProjectRow } from '../../../lib/cms';
 import AdminLayout from '../AdminLayout';
 import { Btn, card } from '../ui';
+import Icon from '../../../components/Icon';
 
 // Kept between visits so coming back to the list is instant; refreshed in the background.
 let listCache: ProjectRow[] | null = null;
@@ -85,7 +86,7 @@ export default function ProjectsAdmin() {
       actions={
         rows && rows.length > 0 ? (
           <Btn onClick={() => navigate('/admin/projects/new')}>
-            <i className="ri-add-line text-base" /> Add project
+            <Icon name="plus" className="text-base" /> Add project
           </Btn>
         ) : undefined
       }
@@ -118,7 +119,7 @@ export default function ProjectsAdmin() {
         <>
           <div className="mb-4 flex items-center gap-3">
             <div className="relative max-w-sm flex-1">
-              <i className="ri-search-line pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -144,14 +145,14 @@ export default function ProjectsAdmin() {
                       className="text-gray-300 hover:text-gray-700"
                       aria-label={`Move ${r.name} up`}
                     >
-                      <i className="ri-arrow-up-s-line" />
+                      <Icon name="chevron-up" />
                     </button>
                     <button
                       onClick={() => move(r, 1)}
                       className="text-gray-300 hover:text-gray-700"
                       aria-label={`Move ${r.name} down`}
                     >
-                      <i className="ri-arrow-down-s-line" />
+                      <Icon name="chevron-down" />
                     </button>
                   </div>
                 )}

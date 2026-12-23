@@ -2,6 +2,7 @@ import { useState, FormEvent, useEffect, useRef } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../../../lib/supabase';
 import { useSession } from '../auth';
+import Icon from '../../../components/Icon';
 
 const BRAND = 'Hulma Cebu';
 const HULMA_LOGO_WHITE = '/images/f80f0ad8019cef13d6a90e36f07c49f1.webp';
@@ -52,7 +53,7 @@ export default function AdminLoginPage() {
   if (!loading && authLoading) {
     return (
       <div className="flex h-screen items-center justify-center bg-[#0a0608]">
-        <i className="ri-loader-4-line animate-spin text-2xl text-gray-300"></i>
+        <Icon name="loader" className="animate-spin text-2xl text-gray-300" />
       </div>
     );
   }
@@ -199,7 +200,7 @@ export default function AdminLoginPage() {
                     className="input-dark w-full px-4 pr-10 py-3.5 text-sm rounded-xl" />
                   <button type="button" onClick={() => setShowPass(!showPass)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-white/20 hover:text-white/50 cursor-pointer transition-colors">
-                    <i className={showPass ? 'ri-eye-off-line text-sm' : 'ri-eye-line text-sm'}></i>
+                    <Icon name={showPass ? 'eye-off' : 'eye'} className="text-sm" />
                   </button>
                 </div>
               </div>
@@ -207,7 +208,7 @@ export default function AdminLoginPage() {
               {error && (
                 <div className="flex items-center gap-2 p-3.5 rounded-2xl"
                   style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)' }}>
-                  <i className="ri-error-warning-line text-red-400 text-sm flex-shrink-0"></i>
+                  <Icon name="alert" className="text-red-400 text-sm flex-shrink-0" />
                   <p className="text-red-400 text-sm">{error}</p>
                 </div>
               )}
@@ -217,7 +218,7 @@ export default function AdminLoginPage() {
                 style={{ boxShadow: '0 4px 24px rgba(255,107,53,0.4)' }}>
                 {loading ? (
                   <span className="flex items-center justify-center gap-2">
-                    <i className="ri-loader-4-line animate-spin text-sm"></i>Signing in…
+                    <Icon name="loader" className="animate-spin text-sm" />Signing in…
                   </span>
                 ) : 'Sign in →'}
               </button>

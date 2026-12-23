@@ -1,55 +1,52 @@
+import { Link } from 'react-router-dom';
+import AnimatedSection from '../../../components/feature/AnimatedSection';
+import Icon from '../../../components/Icon';
 import { useSiteSettings } from '../../../lib/cms';
-import { useEffect, useRef, useState } from 'react';
+import { SOFT, TILE } from '../../about/components/ui';
+
+/**
+ * Ask Calendly to use Hulma's colours. Plans without colour customisation
+ * simply ignore these, so the booking still works.
+ */
+function withHulmaColours(url: string) {
+  try {
+    const u = new URL(url);
+    u.searchParams.set('primary_color', '766c62');
+    u.searchParams.set('text_color', '3b3c3c');
+    u.searchParams.set('hide_gdpr_banner', '1');
+    // Inline mode drops Calendly's grey page background so the card sits on ours.
+    u.searchParams.set('embed_type', 'Inline');
+    u.searchParams.set('embed_domain', window.location.hostname);
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
 
 export default function BookingForm() {
   const settings = useSiteSettings();
-  const [isVisible, setIsVisible] = useState(false);
-  const sectionRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) setIsVisible(true); },
-      { threshold: 0.05 }
-    );
-    if (sectionRef.current) observer.observe(sectionRef.current);
-    return () => observer.disconnect();
-  }, []);
 
   return (
-    <section ref={sectionRef} className="relative py-20 px-6 lg:px-12 overflow-hidden bg-hulma-ghost">
-      <div
-        className={`relative z-10 max-w-6xl mx-auto transition-all duration-1000 ${
-          isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-        }`}
-      >
-        {/* Section Header */}
-        <div className="mb-10">
-          <span
-            className="font-serif font-light text-hulma-green block mb-3"
-            style={{ fontSize: 'clamp(1.05rem, 1.6vw, 1.5rem)' }}
-          >
-            Pick a time.
-          </span>
-          <p className="text-sm text-hulma-brown/60 leading-relaxed">
-            Schedule a private walkthrough to experience our architectural fiberglass materials firsthand — in person or virtually.
-          </p>
-        </div>
-
-        {/* Calendly iframe */}
-        <div
-          className="rounded-2xl overflow-hidden bg-white"
-          style={{ border: '1px solid rgba(191,184,174,0.25)' }}
-        >
+    <section className="max-w-7xl mx-auto px-4 pt-10 md:pt-12 pb-16 md:pb-24">
+      <AnimatedSection direction="up" threshold={0.05}>
+        <div className={`${TILE} p-2 md:p-3`}>
           <iframe
-            src={settings.calendlyUrl}
-            width="100%"
-            height="700"
-            frameBorder="0"
-            title="Book a Product Presentation with HULMA Fiberglass"
-            style={{ display: 'block' }}
+            src={withHulmaColours(settings.calendlyUrl)}
+            title="Book a product presentation with Hulma"
+            className="block w-full h-[1000px] md:h-[720px] rounded-[16px] bg-white"
           />
         </div>
-      </div>
+        <p className={`mt-5 text-sm text-center ${SOFT}`}>
+          Prefer to talk first?{' '}
+          <Link
+            to="/contact"
+            className="group inline-flex items-center gap-1 font-semibold text-hulma-brown underline-offset-4 decoration-1 hover:underline"
+          >
+            Contact us
+            <Icon name="chevron-right" className="text-[12px] transition-transform duration-300 group-hover:translate-x-0.5" />
+          </Link>
+        </p>
+      </AnimatedSection>
     </section>
   );
 }

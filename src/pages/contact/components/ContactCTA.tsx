@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Icon from '../../../components/Icon';
+import { SOFT } from '../../about/components/ui';
 
+/** Closing call to action: plain and centered, Apple-style. */
 export default function ContactCTA() {
   const [isVisible, setIsVisible] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
@@ -14,75 +17,45 @@ export default function ContactCTA() {
     return () => observer.disconnect();
   }, []);
 
-  return (
-    <section
-      ref={sectionRef}
-      className="relative py-10 px-6 lg:px-12 overflow-hidden"
-    >
-      {/* Light warm textured background */}
-      <div className="absolute inset-0">
-        <img
-          src="/images/site/cta-stone-bg-001.webp"
-          alt=""
-          className="w-full h-full object-cover object-center"
-        />
-        <div className="absolute inset-0" style={{ background: 'rgba(240,234,225,0.5)' }} />
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background: 'radial-gradient(ellipse 60% 80% at 50% 50%, rgba(177,120,60,0.07) 0%, transparent 70%)',
-          }}
-        />
-      </div>
+  const reveal = (delay: number) => ({
+    className: `transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`,
+    style: { transitionDelay: `${delay}ms` },
+  });
 
-      {/* Glass Card */}
-      <div
-        className={`relative z-10 max-w-3xl mx-auto text-center transition-all duration-1000 ${
-          isVisible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-8 scale-95'
-        }`}
+  return (
+    <section ref={sectionRef} className="px-6 pt-8 md:pt-12 pb-[136px] md:pb-[220px] text-center">
+      <h2
+        className={`font-serif font-black text-hulma-brown leading-tight tracking-[-0.01em] whitespace-nowrap text-[26px] sm:text-[32px] md:text-[40px] ${reveal(0).className}`}
+        style={reveal(0).style}
       >
-        <div
-          className="rounded-3xl px-10 py-9"
-          style={{
-            background: 'rgba(255,255,255,0.55)',
-            backdropFilter: 'blur(32px) saturate(160%)',
-            WebkitBackdropFilter: 'blur(32px) saturate(160%)',
-            border: '1px solid rgba(255,255,255,0.8)',
-            boxShadow: '0 8px 40px rgba(140,100,60,0.08), inset 0 1px 0 rgba(255,255,255,0.9)',
-          }}
+        Your vision. <span className={SOFT}>Our craft.</span>
+      </h2>
+      <p
+        className={`mt-3 max-w-lg mx-auto text-[13px] md:text-sm leading-relaxed ${SOFT} ${reveal(120).className}`}
+        style={reveal(120).style}
+      >
+        Ready to talk about your next project?
+        <br />
+        <span className="whitespace-nowrap">Book a walkthrough of our work and materials.</span>
+      </p>
+      <div
+        className={`mt-6 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 ${reveal(240).className}`}
+        style={reveal(240).style}
+      >
+        <Link
+          to="/book-presentation"
+          className="group press inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-hulma-brown text-white text-xs font-medium whitespace-nowrap cursor-pointer transition-colors duration-300 hover:bg-[#5F564D]"
         >
-          <h2 className="text-2xl md:text-3xl font-serif font-light text-hulma-green mb-2">
-            Your Vision, <em className="italic text-hulma-brown">Our Craft</em>
-          </h2>
-          <p className="text-xs mb-6 max-w-md mx-auto leading-relaxed text-hulma-brown/60">
-            Ready to discuss your next project? Let&apos;s collaborate to bring your architectural vision to life.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link
-              to="/request-samples"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-medium transition-all whitespace-nowrap cursor-pointer hover:opacity-90"
-              style={{ background: '#3f443f', color: '#fff' }}
-            >
-              <span className="w-4 h-4 flex items-center justify-center">
-                <i className="ri-flask-line text-xs"></i>
-              </span>
-              Request Samples
-            </Link>
-            <Link
-              to="/book-presentation"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-medium transition-all whitespace-nowrap cursor-pointer hover:bg-hulma-green/5"
-              style={{
-                border: '1px solid rgba(63,68,63,0.2)',
-                color: '#3f443f',
-              }}
-            >
-              <span className="w-4 h-4 flex items-center justify-center">
-                <i className="ri-calendar-line text-xs"></i>
-              </span>
-              Book a Presentation
-            </Link>
-          </div>
-        </div>
+          Book a Presentation
+          <Icon name="arrow-up-right" className="text-xs transition-transform duration-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </Link>
+        <Link
+          to="/projects"
+          className="group inline-flex items-center gap-1 text-xs font-medium text-hulma-brown whitespace-nowrap underline-offset-4 decoration-1 hover:underline"
+        >
+          See our projects
+          <Icon name="chevron-right" className="text-xs transition-transform duration-300 group-hover:translate-x-0.5" />
+        </Link>
       </div>
     </section>
   );

@@ -1,11 +1,11 @@
-// Form primitives for the Hulma admin. Sentro hub look in Hulma green.
+// Form primitives for the Hulma admin. Apple-like: quiet surfaces, pill buttons, Hulma green.
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 
 const INK = "#3F443F";
 
 export const card =
-  "rounded-2xl border border-slate-200/70 bg-white shadow-sm shadow-slate-200/40";
+  "rounded-[18px] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.05]";
 
 export function Field({
   label,
@@ -18,19 +18,19 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[13px] font-semibold text-gray-700">
+      <span className="mb-1.5 block text-[13px] font-medium text-[#424245]">
         {label}
       </span>
       {children}
       {hint && (
-        <span className="mt-1 block text-[11px] text-gray-400">{hint}</span>
+        <span className="mt-1.5 block text-[12px] leading-snug text-[#86868b]">{hint}</span>
       )}
     </label>
   );
 }
 
-const inputBase =
-  "w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 outline-none transition-colors placeholder:text-gray-400 focus:border-[#3F443F] focus:ring-2 focus:ring-slate-100";
+export const inputBase =
+  "w-full rounded-xl border border-[#d2d2d7] bg-white px-3.5 py-2.5 text-[15px] text-[#1d1d1f] outline-none transition placeholder:text-[#86868b] focus:border-[#3F443F] focus:ring-4 focus:ring-[#3F443F]/10 disabled:bg-[#f5f5f7] disabled:text-[#6e6e73]";
 
 export function TextInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${inputBase} ${props.className ?? ""}`} />;
@@ -62,16 +62,16 @@ export function Toggle({
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className="inline-flex items-center gap-2.5 text-[13px] font-medium text-gray-700"
+      className="inline-flex items-center gap-3 text-[14px] text-[#1d1d1f]"
     >
       <span
-        className={`inline-flex h-6 w-11 items-center rounded-full px-0.5 transition-colors ${
-          checked ? "bg-[#3F443F]" : "bg-gray-200"
+        className={`inline-flex h-[28px] w-[46px] items-center rounded-full p-[2px] transition-colors duration-200 ${
+          checked ? "bg-[#3F443F]" : "bg-[#e9e9eb]"
         }`}
       >
         <span
-          className={`h-5 w-5 rounded-full bg-white shadow transition-transform ${
-            checked ? "translate-x-5" : "translate-x-0"
+          className={`h-6 w-6 rounded-full bg-white shadow-[0_2px_4px_rgba(0,0,0,0.2)] transition-transform duration-200 ${
+            checked ? "translate-x-[18px]" : "translate-x-0"
           }`}
         />
       </span>
@@ -88,15 +88,15 @@ export function Btn({
   variant?: "primary" | "outline" | "ghost" | "danger";
 }) {
   const styles = {
-    primary: "bg-[#3F443F] text-white hover:opacity-90",
-    outline: "border border-gray-200 text-gray-700 hover:border-gray-300 bg-white",
-    ghost: "text-gray-500 hover:text-gray-800 hover:bg-gray-50",
-    danger: "border border-red-200 text-red-600 hover:bg-red-50",
+    primary: "bg-[#3F443F] text-white hover:bg-[#2f332f]",
+    outline: "bg-white text-[#1d1d1f] ring-1 ring-inset ring-[#d2d2d7] hover:bg-[#fafafa]",
+    ghost: "text-[#3F443F] hover:bg-black/[0.04]",
+    danger: "text-[#e30000] hover:bg-red-50",
   }[variant];
   return (
     <button
       {...props}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-[13px] font-semibold transition-colors disabled:opacity-50 ${styles} ${className}`}
+      className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-[18px] py-2 text-[14px] font-medium transition-colors active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 ${styles} ${className}`}
     />
   );
 }
@@ -112,12 +112,10 @@ export function FormSection({
   children: ReactNode;
 }) {
   return (
-    <section className="border-t border-gray-100 pt-4 first:border-t-0 first:pt-0">
-      <p className="text-[11px] font-semibold uppercase tracking-widest text-gray-400">
-        {title}
-      </p>
-      {hint && <p className="mt-0.5 text-[12px] text-gray-400">{hint}</p>}
-      <div className="mt-3 space-y-3">{children}</div>
+    <section className="border-t border-black/[0.06] pt-5 first:border-t-0 first:pt-0">
+      <p className="text-[17px] font-semibold tracking-[-0.01em] text-[#1d1d1f]">{title}</p>
+      {hint && <p className="mt-1 text-[13px] leading-snug text-[#6e6e73]">{hint}</p>}
+      <div className="mt-4 space-y-4">{children}</div>
     </section>
   );
 }
@@ -226,21 +224,25 @@ export function Drawer({
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative flex h-full w-full max-w-[520px] flex-col bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
-          <h2 className="text-base font-semibold text-gray-900">{title}</h2>
+    <div
+      className="fixed inset-0 z-50 flex justify-end sm:p-3"
+      style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Helvetica Neue", sans-serif' }}
+    >
+      <div className="absolute inset-0 bg-black/25 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="relative flex h-full w-full max-w-[540px] flex-col bg-white text-[#1d1d1f] shadow-[0_20px_60px_rgba(0,0,0,0.18)] sm:rounded-[22px]">
+        <div className="flex items-center justify-between px-6 pb-3 pt-5">
+          <h2 className="text-[21px] font-semibold tracking-[-0.015em]">{title}</h2>
           <button
             onClick={onClose}
-            className="rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+            aria-label="Close"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f5f5f7] text-[#6e6e73] hover:bg-[#e8e8ed] hover:text-[#1d1d1f]"
           >
-            <X className="h-4.5 w-4.5" strokeWidth={1.75} />
+            <X className="h-4 w-4" strokeWidth={2} />
           </button>
         </div>
-        <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">{children}</div>
+        <div className="flex-1 space-y-5 overflow-y-auto px-6 pb-6 pt-2">{children}</div>
         {footer && (
-          <div className="flex items-center justify-end gap-2 border-t border-gray-100 px-6 py-4">
+          <div className="flex items-center justify-end gap-2 border-t border-black/[0.06] px-6 py-4">
             {footer}
           </div>
         )}

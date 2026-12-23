@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
+import Icon from '../../../components/Icon';
 
 const capabilities = [
   {
     id: 1,
     title: 'Architectural Elements & Facade Details',
-    image: '/images/site/about-wwd-facade-001.webp',
+    image: '/images/site/about-wwd-facade-003.webp',
   },
   {
     id: 2,
     title: 'Props, Decors & Sculpture Installations',
-    image: '/images/site/about-wwd-interior-001.webp',
+    image: '/images/site/about-wwd-interior-003.webp',
   },
   {
     id: 3,
@@ -19,27 +20,27 @@ const capabilities = [
   {
     id: 4,
     title: 'Sculptural Installations',
-    image: '/images/site/about-wwd-sculpture-001.webp',
+    image: '/images/site/about-wwd-sculpture-003.webp',
   },
   {
     id: 5,
     title: 'Indoor & Outdoor Garden Pots',
-    image: '/images/site/about-wwd-garden-001.webp',
+    image: '/images/site/about-wwd-garden-003.webp',
   },
   {
     id: 6,
     title: 'Holiday Themed Decors',
-    image: '/images/site/about-wwd-domes-001.webp',
+    image: '/images/site/about-wwd-holiday-003.webp',
   },
   {
     id: 7,
     title: 'Indoor & Outdoor Custom Furniture',
-    image: '/images/site/about-wwd-furniture-001.webp',
+    image: '/images/site/about-wwd-furniture-003.webp',
   },
   {
     id: 8,
     title: 'Custom Forms from Your Drawings or Concepts',
-    image: '/images/site/about-wwd-custom-001.webp',
+    image: '/images/site/about-wwd-custom-003.webp',
   },
 ];
 
@@ -111,7 +112,7 @@ export default function WhatWeDo() {
             >
               {/* Glassmorphism card */}
               <div
-                className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden"
+                className="pop relative w-full aspect-[4/3] rounded-2xl overflow-hidden"
                 style={{
                   border: '1px solid rgba(255,255,255,0.18)',
                   backdropFilter: 'blur(12px)',
@@ -123,7 +124,7 @@ export default function WhatWeDo() {
                   src={item.image}
                   alt={item.title}
                   title={`HULMA - ${item.title}`}
-                  className="w-full h-full object-cover object-top group-hover:scale-108 transition-transform duration-700"
+                  className="w-full h-full object-cover object-top"
                 />
 
                 {/* Persistent glass tint */}
@@ -176,7 +177,7 @@ export default function WhatWeDo() {
                     borderLeft: '1px solid rgba(255,255,255,0.2)',
                   }}
                 >
-                  <i className="ri-arrow-right-up-line text-white text-xs" />
+                  <Icon name="arrow-up-right" className="text-white text-xs" />
                 </div>
               </div>
             </a>

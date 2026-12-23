@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 
 export default function Hero() {
   const [phase, setPhase] = useState(0);
-  const [hovered, setHovered] = useState(false);
 
   useEffect(() => {
     const t1 = setTimeout(() => setPhase(1), 300);
@@ -11,7 +10,7 @@ export default function Hero() {
   }, []);
 
   return (
-    <section id="home" className="relative h-screen flex items-center justify-center overflow-hidden">
+    <section id="home" className="sticky top-0 z-0 h-screen flex items-center justify-center overflow-hidden smooth-bottom">
       {/* Background */}
       <div className="absolute inset-0">
         <img
@@ -35,40 +34,9 @@ export default function Hero() {
               transform: phase >= 1 ? 'translateY(0)' : 'translateY(60px)',
               transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
             }}
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
           >
             Your Vision,{' '}
-            <em
-              className="not-italic font-medium relative inline-block"
-              style={{
-                color: hovered ? 'rgb(188, 170, 148)' : 'white',
-                transition: 'color 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
-              }}
-            >
-              <span
-                style={{
-                  display: 'inline-block',
-                  transform: hovered ? 'translateY(-2px)' : 'translateY(0px)',
-                  transition: 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
-                }}
-              >
-                Our Craft.
-              </span>
-              {/* Underline sweep */}
-              <span
-                style={{
-                  position: 'absolute',
-                  bottom: '-4px',
-                  left: 0,
-                  height: '1px',
-                  width: hovered ? '100%' : '0%',
-                  background: 'rgb(188, 170, 148)',
-                  transition: 'width 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
-                  display: 'block',
-                }}
-              />
-            </em>
+            <em className="not-italic font-medium">Our Craft.</em>
           </h1>
         </div>
       </div>

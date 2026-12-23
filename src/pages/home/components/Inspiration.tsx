@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useProjects } from '../../../lib/cms';
+import Icon from '../../../components/Icon';
 
 export default function Inspiration() {
   const [isVisible, setIsVisible] = useState(false);
@@ -81,7 +82,7 @@ export default function Inspiration() {
             }`}
             aria-label="Previous projects"
           >
-            <i className={`ri-arrow-left-s-line text-2xl text-hulma-green transition-transform duration-200 ${btnActive === 'prev' ? '-translate-x-1' : ''}`}></i>
+            <Icon name="chevron-left" className={`text-2xl text-hulma-green transition-transform duration-200 ${btnActive === 'prev' ? '-translate-x-1' : ''}`} />
           </button>
 
           {/* Right Arrow */}
@@ -92,7 +93,7 @@ export default function Inspiration() {
             }`}
             aria-label="Next projects"
           >
-            <i className={`ri-arrow-right-s-line text-2xl text-hulma-green transition-transform duration-200 ${btnActive === 'next' ? 'translate-x-1' : ''}`}></i>
+            <Icon name="chevron-right" className={`text-2xl text-hulma-green transition-transform duration-200 ${btnActive === 'next' ? 'translate-x-1' : ''}`} />
           </button>
 
           <div
@@ -109,7 +110,7 @@ export default function Inspiration() {
                   e.preventDefault();
                   navigate(`/project/${project.slug}`);
                 }}
-                className="group relative overflow-hidden rounded-2xl cursor-pointer"
+                className="group pop relative overflow-hidden rounded-2xl cursor-pointer"
                 onMouseEnter={() => setHoveredId(project.id)}
                 onMouseLeave={() => setHoveredId(null)}
               >
@@ -117,7 +118,7 @@ export default function Inspiration() {
                   <img
                     src={project.image}
                     alt={project.name}
-                    className="w-full h-full object-cover object-top grayscale group-hover:grayscale-0 transition-all duration-700 group-hover:scale-110"
+                    className="w-full h-full object-cover object-top grayscale group-hover:grayscale-0 transition-[filter] duration-700"
                   />
                   <div
                     className={`absolute inset-0 bg-gradient-to-t from-black/55 to-transparent transition-all duration-500 ${
@@ -139,7 +140,7 @@ export default function Inspiration() {
         <div className="flex justify-center mt-12">
           <button
             onClick={() => navigate('/projects')}
-            className="px-8 py-3 bg-hulma-green text-white text-xs font-medium rounded-full hover:bg-hulma-green/90 transition-all duration-300 shadow-md hover:shadow-lg whitespace-nowrap cursor-pointer"
+            className="px-8 py-3 bg-hulma-green text-white text-xs font-medium rounded-full hover:bg-hulma-green/90 transition-all duration-300 shadow-md hover:shadow-lg whitespace-nowrap cursor-pointer press"
           >
             View More Projects
           </button>

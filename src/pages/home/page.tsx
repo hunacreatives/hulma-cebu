@@ -3,10 +3,10 @@ import { useSEO } from '../../utils/seo';
 import Header from './components/Header';
 import Hero from './components/Hero';
 import Intro from './components/Intro';
-import Products from './components/Products';
-import Inspiration from './components/Inspiration';
+// Products ("Discover Our Materials") is off the homepage for now; its file is kept.
+import FeaturedProjects from './components/FeaturedProjects';
 import Clients from './components/Clients';
-import Transform from './components/Transform';
+// Transform ("Experience Our Materials" banner) is off the homepage for now; its file is kept.
 import Footer from './components/Footer';
 import AnimatedSection from '../../components/feature/AnimatedSection';
 
@@ -64,33 +64,26 @@ export default function Home() {
   }, []);
 
   return (
-    <div className={`transition-opacity duration-1000 ${isVisible ? 'opacity-100' : 'opacity-0'}`}>
+    <div className={`bg-hulma-ghost transition-opacity duration-1000 ${isVisible ? 'opacity-100' : 'opacity-0'}`}>
       <Header />
       <Hero />
 
+      {/* Everything after the hero slides up over it while the hero stays pinned */}
+      <div className="relative z-10 bg-hulma-ghost smooth-top">
       <AnimatedSection direction="up" duration="slow" threshold={0.15}>
         <Intro />
       </AnimatedSection>
 
-      <AnimatedSection direction="up" duration="slow" delay={0} threshold={0.1} rootMargin="0px 0px -60px 0px">
-        <Products />
-      </AnimatedSection>
-
-      <AnimatedSection direction="fade" duration="slow" threshold={0.1} rootMargin="0px 0px -60px 0px">
-        <Inspiration />
-      </AnimatedSection>
+      <FeaturedProjects />
 
       <AnimatedSection direction="up" duration="slow" threshold={0.1} rootMargin="0px 0px -40px 0px">
         <Clients />
       </AnimatedSection>
 
-      <AnimatedSection direction="scale" duration="slow" threshold={0.15} rootMargin="0px 0px -40px 0px">
-        <Transform />
-      </AnimatedSection>
-
       <AnimatedSection direction="up" duration="normal" threshold={0.05} rootMargin="0px 0px -20px 0px">
         <Footer />
       </AnimatedSection>
+      </div>
     </div>
   );
 }

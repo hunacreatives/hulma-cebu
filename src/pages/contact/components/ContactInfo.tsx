@@ -1,144 +1,78 @@
 import { useSiteSettings } from '../../../lib/cms';
+import Icon, { type IconName } from '../../../components/Icon';
+import { PILL, SOFT } from '../../about/components/ui';
 
+const ICON_CHIP =
+  'w-9 h-9 md:w-10 md:h-10 flex items-center justify-center rounded-full bg-[#F1F0EE] text-hulma-brown shadow-[0_2px_8px_rgba(0,0,0,0.06)] flex-shrink-0 transition-colors duration-300';
+
+/** Left column of the contact page: intro, contact details and socials. */
 export default function ContactInfo() {
   const settings = useSiteSettings();
-  const telHref = `tel:${settings.phone.replace(/[^\d+]/g, '')}`;
   const mapQuery = encodeURIComponent(settings.mapQuery || settings.address);
+
+  const details: { icon: IconName; text: string; href: string; external?: boolean }[] = [
+    { icon: 'mail', text: settings.email, href: `mailto:${settings.email}` },
+    { icon: 'phone', text: settings.phone, href: `tel:${settings.phone.replace(/[^\d+]/g, '')}` },
+    { icon: 'map-pin', text: settings.address, href: `https://maps.google.com/?q=${mapQuery}`, external: true },
+  ];
+
   const socials = ([
-    ['Facebook', settings.facebook, 'ri-facebook-fill'],
-    ['Instagram', settings.instagram, 'ri-instagram-line'],
-    ['TikTok', settings.tiktok, 'ri-tiktok-fill'],
-    ['LinkedIn', settings.linkedin, 'ri-linkedin-fill'],
+    ['Facebook', settings.facebook, 'facebook'],
+    ['Instagram', settings.instagram, 'instagram'],
+    ['TikTok', settings.tiktok, 'tiktok'],
+    ['LinkedIn', settings.linkedin, 'linkedin'],
   ] as const).filter(([, href]) => href);
 
   return (
-    <div className="space-y-5">
-      {/* Quick Contact Card */}
-      <div
-        className="rounded-2xl p-6 bg-white"
-        style={{ border: '1px solid rgba(191,184,174,0.25)' }}
-      >
-        <h3 className="text-xs font-semibold text-hulma-green mb-5 uppercase tracking-wider">
-          Quick Contact
-        </h3>
+    <div className="flex flex-col h-full">
+      <span className={`self-start ${PILL}`}>
+        Get in Touch
+      </span>
 
-        <div className="space-y-4">
-          <a
-            href={`mailto:${settings.email}`}
-            className="flex items-center gap-3 group cursor-pointer"
-          >
-            <span className="w-8 h-8 flex items-center justify-center rounded-full bg-hulma-taupe/20 text-hulma-brown flex-shrink-0">
-              <i className="ri-mail-line text-sm"></i>
-            </span>
-            <p className="text-sm text-hulma-green group-hover:text-hulma-orange transition-colors">
-              {settings.email}
-            </p>
-          </a>
+      <h1 className="mt-4 text-[32px] sm:text-4xl md:text-[46px] lg:text-[clamp(30px,calc((100vw-112px)/29),40px)] lg:whitespace-nowrap font-serif font-black text-hulma-brown leading-tight text-balance">
+        Let&apos;s bring your vision to life.
+      </h1>
+      <p className={`mt-3 max-w-md text-[13px] md:text-sm font-normal leading-relaxed ${SOFT}`}>
+        Whether you&apos;re working on a big project or a small one,
+        <br />
+        we&apos;re here to help bring your ideas to life.
+      </p>
 
-          <a
-            href={telHref}
-            className="flex items-center gap-3 group cursor-pointer"
-          >
-            <span className="w-8 h-8 flex items-center justify-center rounded-full bg-hulma-taupe/20 text-hulma-brown flex-shrink-0">
-              <i className="ri-phone-line text-sm"></i>
-            </span>
-            <p className="text-sm text-hulma-green group-hover:text-hulma-orange transition-colors">
-              {settings.phone}
-            </p>
-          </a>
-
-          <div className="flex items-center gap-3">
-            <span className="w-8 h-8 flex items-center justify-center rounded-full bg-hulma-taupe/20 text-hulma-brown flex-shrink-0">
-              <i className="ri-time-line text-sm"></i>
-            </span>
-            <p className="text-sm text-hulma-green">{settings.hours}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Location Card */}
-      <div
-        className="rounded-2xl p-6 bg-white"
-        style={{ border: '1px solid rgba(191,184,174,0.25)' }}
-      >
-        <h3 className="text-xs font-semibold text-hulma-green mb-4 uppercase tracking-wider">
-          Our Location
-        </h3>
-
-        <div className="flex items-start gap-3 mb-4">
-          <span className="w-8 h-8 flex items-center justify-center rounded-full bg-hulma-taupe/20 text-hulma-brown flex-shrink-0 mt-0.5">
-            <i className="ri-map-pin-line text-sm"></i>
-          </span>
-          <div>
-            <p className="text-sm text-hulma-green leading-relaxed">{settings.address}</p>
-            {settings.addressLine2 && <p className="text-sm text-hulma-brown/60 leading-relaxed">{settings.addressLine2}</p>}
-          </div>
-        </div>
-
-        {/* Map */}
-        <div className="w-full h-44 rounded-xl overflow-hidden">
-          <iframe
-            src={`https://maps.google.com/maps?q=${mapQuery}&output=embed`}
-            width="100%"
-            height="100%"
-            style={{ border: 0 }}
-            allowFullScreen
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            title={`HULMA location: ${settings.address}`}
-          ></iframe>
-        </div>
-
-        <a
-          href={`https://maps.google.com/?q=${mapQuery}`}
-          target="_blank"
-          rel="noopener noreferrer nofollow"
-          className="inline-flex items-center gap-1.5 mt-3 text-xs font-medium text-hulma-orange hover:text-hulma-brown transition-colors cursor-pointer"
-        >
-          Get Directions
-          <span className="w-3.5 h-3.5 flex items-center justify-center">
-            <i className="ri-external-link-line text-xs"></i>
-          </span>
-        </a>
-      </div>
-
-      {/* Stats Card */}
-      <div
-        className="rounded-2xl p-6 bg-white"
-        style={{ border: '1px solid rgba(191,184,174,0.25)' }}
-      >
-        <div className="grid grid-cols-3 gap-4 text-center">
-          <div>
-            <p className="text-2xl font-serif font-light text-hulma-green">500+</p>
-            <p className="text-[10px] text-hulma-brown/50 mt-1 uppercase tracking-wider">Projects</p>
-          </div>
-          <div className="border-x border-hulma-taupe/30">
-            <p className="text-2xl font-serif font-light text-hulma-green">30+</p>
-            <p className="text-[10px] text-hulma-brown/50 mt-1 uppercase tracking-wider">Years</p>
-          </div>
-          <div>
-            <p className="text-2xl font-serif font-light text-hulma-green">100%</p>
-            <p className="text-[10px] text-hulma-brown/50 mt-1 uppercase tracking-wider">Custom</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Social Links */}
-      <div className="flex items-center gap-3 pt-1">
-        {socials.map(([label, href, icon]) => (
-          <a
-            key={label}
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            className="w-9 h-9 flex items-center justify-center rounded-full bg-white text-hulma-brown/50 hover:text-hulma-orange transition-all cursor-pointer"
-            style={{ border: '1px solid rgba(191,184,174,0.3)' }}
-            aria-label={label}
-          >
-            <i className={`${icon} text-sm`}></i>
-          </a>
+      <ul className="mt-10 lg:mt-16 short:mt-10 mb-8 space-y-4">
+        {details.map((d) => (
+          <li key={d.icon}>
+            <a
+              href={d.href}
+              {...(d.external && { target: '_blank', rel: 'noopener noreferrer nofollow' })}
+              className="group inline-flex items-center gap-4 md:gap-5 cursor-pointer"
+            >
+              <span className={`${ICON_CHIP} group-hover:bg-hulma-brown group-hover:text-white`}>
+                <Icon name={d.icon} className="text-[15px]" />
+              </span>
+              <span className="text-[15px] text-[#3B3C3C] transition-colors duration-300 group-hover:text-hulma-brown">
+                {d.text}
+              </span>
+            </a>
+          </li>
         ))}
-      </div>
+      </ul>
+
+      {socials.length > 0 && (
+        <div className="mt-2 lg:mt-auto pt-7 border-t border-[#ECEBE8] flex items-center gap-3">
+          {socials.map(([label, href, icon]) => (
+            <a
+              key={label}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              aria-label={label}
+              className={`press ${ICON_CHIP} text-[14px] hover:bg-hulma-brown hover:text-white cursor-pointer`}
+            >
+              <Icon name={icon} />
+            </a>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

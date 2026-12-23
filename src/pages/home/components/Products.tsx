@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import Icon from '../../../components/Icon';
 
 const products = [
   {
@@ -112,7 +113,7 @@ export default function Products() {
             }`}
             aria-label="Previous products"
           >
-            <i className={`ri-arrow-left-s-line text-2xl text-hulma-green transition-transform duration-200 ${btnActive === 'prev' ? '-translate-x-1' : ''}`}></i>
+            <Icon name="chevron-left" className={`text-2xl text-hulma-green transition-transform duration-200 ${btnActive === 'prev' ? '-translate-x-1' : ''}`} />
           </button>
 
           {/* Right Arrow */}
@@ -123,7 +124,7 @@ export default function Products() {
             }`}
             aria-label="Next products"
           >
-            <i className={`ri-arrow-right-s-line text-2xl text-hulma-green transition-transform duration-200 ${btnActive === 'next' ? 'translate-x-1' : ''}`}></i>
+            <Icon name="chevron-right" className={`text-2xl text-hulma-green transition-transform duration-200 ${btnActive === 'next' ? 'translate-x-1' : ''}`} />
           </button>
 
           <div
@@ -143,20 +144,17 @@ export default function Products() {
                 style={{ perspective: '1000px', animationDelay: `${index * 110}ms` }}
                 onClick={handleProductClick}
               >
-                <div className="relative overflow-hidden rounded-3xl bg-hulma-taupe/20 aspect-[4/6] w-full h-auto group-hover:[transform:rotateY(2deg)_rotateX(-2deg)] transition-transform duration-500">
+                <div className="pop [--pop:1.025] relative overflow-hidden rounded-3xl bg-hulma-taupe/20 aspect-[4/6] w-full h-auto">
                   <img
                     src={product.image}
                     alt={product.name}
-                    className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-110"
+                    className="w-full h-full object-cover object-top"
                   />
 
                   {/* Hover overlay */}
-                  <div className="absolute inset-0 bg-black/20 group-hover:bg-black/45 transition-all duration-400" />
+                  <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors duration-700" />
 
                   {/* Shimmer */}
-                  <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700">
-                    <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
-                  </div>
 
                   {/* Name centered by default, nudges up on hover; Coming Soon fades in centered */}
                   <div className="absolute inset-0 flex flex-col items-center justify-center">

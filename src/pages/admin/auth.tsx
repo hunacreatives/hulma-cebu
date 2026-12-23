@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase';
+import Icon from '../../components/Icon';
 
 /** Current Supabase session; `loading` until it has been read from storage. */
 export function useSession() {
@@ -21,7 +22,7 @@ export function useSession() {
 function Spinner() {
   return (
     <div className="flex h-screen items-center justify-center bg-white">
-      <i className="ri-loader-4-line animate-spin text-2xl text-gray-300" />
+      <Icon name="loader" className="animate-spin text-2xl text-gray-300" />
     </div>
   );
 }
